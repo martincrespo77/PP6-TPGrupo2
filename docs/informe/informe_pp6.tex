@@ -1,0 +1,786 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage[htt]{hyphenat}
+\usepackage{microtype}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.1cm,right=2.1cm,headheight=14pt]{geometry}
+\emergencystretch=1.8em
+\usepackage{amsmath}
+\usepackage[table]{xcolor}
+\definecolor{pp6ink}{HTML}{3A4556}
+\definecolor{pp6text}{HTML}{2B3340}
+\definecolor{pp6muted}{HTML}{6E7485}
+\definecolor{pp6violet}{HTML}{5B4BC4}
+\definecolor{pp6lavender}{HTML}{B7A6EE}
+\definecolor{pp6soft}{HTML}{F3F1FD}
+\definecolor{pp6border}{HTML}{D8DBE5}
+\definecolor{pp6codebg}{HTML}{F7F8FA}
+\definecolor{pp6green}{HTML}{1E7D32}
+\definecolor{pp6amber}{HTML}{8A5300}
+
+\usepackage{graphicx}
+\graphicspath{{figuras/}}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize\color{pp6text},
+  backgroundcolor=\color{pp6codebg},
+  frame=single,
+  rulecolor=\color{pp6border},
+  breaklines=true,
+  breakatwhitespace=false,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=2,
+  columns=flexible,
+  aboveskip=6pt,
+  belowskip=6pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1
+           {¿}{{?`}}1 {¡}{{!`}}1 {–}{{--}}1 {—}{{---}}1 {…}{{\dots}}1
+}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{pp6muted}PP6 -- Trabajo Práctico Final}
+\fancyhead[R]{\small\color{pp6muted}Acortador de Enlaces (\texttt{PP6-TPGrupo2})}
+\fancyfoot[L]{\small\color{pp6muted}FIE -- Ingeniería en Informática}
+\fancyfoot[R]{\small\color{pp6muted}Página \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.2pt}
+
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{pp6ink}}{\thesection.}{0.6em}{}[\color{pp6lavender}\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{pp6violet}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{pp6ink}}{\thesubsubsection}{0.6em}{}
+
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=pp6ink,
+  urlcolor=pp6violet,
+  citecolor=pp6violet,
+  pdftitle={Informe Técnico -- Trabajo Práctico Final PP6 -- Acortador de Enlaces},
+  pdfauthor={Martín Crespo, Sofía Ramirez, Agustín Gimenez}
+}
+
+\newtcolorbox{callout}[1][]{
+  enhanced,
+  breakable,
+  colback=pp6soft,
+  colframe=pp6lavender,
+  boxrule=0.8pt,
+  arc=3pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,
+  fonttitle=\bfseries\color{pp6ink},
+  #1
+}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\rpath}[1]{{\small\path{#1}}}
+\newcommand{\screenframe}[2]{%
+  \fcolorbox{pp6border}{white}{\includegraphics[width=#1]{#2}}%
+}
+\captionsetup{justification=raggedright,singlelinecheck=false}
+
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ==================== PORTADA ====================
+\begin{titlepage}
+  \pagenumbering{gobble}
+  \thispagestyle{empty}
+  \centering
+  \vspace*{0.5cm}
+
+  {\large\bfseries\color{pp6ink} UNIVERSIDAD DE LA DEFENSA NACIONAL (UNDEF)}\\[4pt]
+  {\normalsize\color{pp6muted} Facultad de Ingeniería del Ejército (FIE) -- Ingeniería en Informática -- 5.\textsuperscript{to} Año}\\[6pt]
+  {\normalsize\bfseries\color{pp6violet} Cátedra: Paradigmas de Programación VI (PP6)}
+
+  \vspace{1.2cm}
+  \begin{tikzpicture}
+    \draw[pp6lavender, line width=2pt] (0,0) -- (15,0);
+  \end{tikzpicture}
+
+  \vspace{1.1cm}
+  {\Huge\bfseries\color{pp6ink} Informe Técnico Final}\\[12pt]
+  {\LARGE\bfseries\color{pp6violet} Sistema de Acortamiento y Gestión de Enlaces}\\[8pt]
+  {\large\color{pp6muted} (\texttt{PP6-TPGrupo2} -- Etapas 1 y 2)}
+
+  \vspace{1.0cm}
+  \begin{tikzpicture}
+    \draw[pp6lavender, line width=2pt] (0,0) -- (15,0);
+  \end{tikzpicture}
+
+  \vspace{1.4cm}
+  \begin{tcolorbox}[colback=pp6codebg,colframe=pp6border,width=16.0cm,arc=5pt,boxrule=0.8pt,left=10pt,right=10pt,top=10pt,bottom=10pt]
+    \renewcommand{\arraystretch}{1.45}
+    \small
+    \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+      \textbf{\color{pp6ink}Equipo (Grupo 2):} & Martín Crespo \textperiodcentered{} Sofía Ramirez \textperiodcentered{} Agustín Gimenez \\
+      \textbf{\color{pp6ink}Repositorio GitHub:} & \url{https://github.com/martincrespo77/PP6-TPGrupo2} \\
+      \textbf{\color{pp6ink}Sistema en producción:} & \url{https://paradigmas6.agustingimenez.ar} \\
+      \textbf{\color{pp6ink}Documentación OpenAPI:} & \url{https://paradigmas6.agustingimenez.ar/swagger-ui.html} \\
+      \textbf{\color{pp6ink}Guía interactiva:} & \url{https://paradigmas6.agustingimenez.ar/coloquio} \\
+      \textbf{\color{pp6ink}Stack principal:} & Java 25 \textperiodcentered{} Spring Boot 4.1.1 \textperiodcentered{} JPA/Hibernate \textperiodcentered{} HSQLDB \textperiodcentered{} Gradle 9.8.1 \\
+    \end{tabularx}
+  \end{tcolorbox}
+
+  \vfill
+  {\normalsize\color{pp6ink}\textbf{Trabajo Práctico Final -- Etapas 1 y 2}}\\[4pt]
+  {\small\color{pp6muted} Documentación técnica de diseño, arquitectura, implementación, pruebas y desarrollo asistido por IA}\\[8pt]
+  {\normalsize\color{pp6muted} Diciembre de 2026}
+\end{titlepage}
+
+% ==================== ÍNDICE ====================
+\pagenumbering{roman}
+\thispagestyle{plain}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ==================== SECCIÓN 1 ====================
+\section{Descripción Funcional}
+
+\subsection{Propósito del sistema y alcance}
+
+El sistema desarrollado es un \textbf{servicio de acortamiento y gestión temporal de enlaces web con código QR} desplegado en \url{https://paradigmas6.agustingimenez.ar}. Resuelve la necesidad de transformar direcciones web extensas o difíciles de dictar/escanear en enlaces cortos memorizables acompañados de un código QR descargable en formato PNG, garantizando una vigencia acotada e invariante de \textbf{60 minutos} desde su creación o renovación.
+
+El producto abarca dos etapas evolutivas completas construidas sobre una única base de código y operando conjuntamente en producción:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=3pt]
+  \item \textbf{Acortamiento público inmediato (Etapa 1 y ajuste de Etapa 2):} sin requerir registro, cualquier visitante puede pegar una URL \code{http://} o \code{https://} (de hasta 2048 caracteres, admitiendo incluso direcciones hacia el propio acortador, \code{localhost} o redes privadas según definición del Cliente \code{C1}) y obtener el \textbf{menor alias libre posible} en base 33 sin caracteres visualmente ambiguos (\code{/1}, \dots, \code{/9}, \code{/a}, \dots, \code{/z}, \code{/10}\dots, omitiendo \code{i}, \code{l}, \code{o}). Al expirar a los 60 minutos, el alias deja de redirigir inmediatamente al evaluarse contra el reloj del servidor y vuelve a quedar disponible para su reasignación.
+  \item \textbf{Espacios personales y autenticación federada (Etapa 2):} los usuarios pueden iniciar sesión mediante \textbf{Google OAuth2/OIDC} desde el celular o vincular una computadora escaneando un \textbf{código QR dinámico} desde el navegador móvil (patrón similar a WhatsApp Web). Cada cuenta dispone de su espacio \code{/\{usuario\}/\{alias\}} para crear enlaces personales con alias propio o automático mínimo (\code{/\{usuario\}/1}, \code{/\{usuario\}/2}, \dots), renombrar alias sin perder destino ni vencimiento, y cambiar su nombre de usuario con un \textbf{período de gracia de 10 minutos} durante el cual el nombre anterior queda reservado y los enlaces viejos muestran una página de aviso con redirección automática al destino.
+  \item \textbf{Doble canal de acceso sincronizado:} una \textbf{aplicación web} HTML5/JavaScript sin frameworks y una \textbf{extensión Manifest V3} unificada para Chrome, Edge y Firefox que acorta la pestaña activa con un clic (renovando el enlace si la URL ya estaba acortada y aprovechando la sesión autenticada del navegador si existe).
+\end{itemize}
+
+\textbf{Límites explícitos del alcance:} por decisión funcional de la cátedra/cliente (\code{C7}, \code{C8}, \code{C14}), el sistema no mantiene historial de enlaces en la interfaz, no contabiliza clics ni estadísticas de visitas, no valida si el sitio destino responde por red, y realiza borrado físico periódico de registros expirados mediante tarea programada (\code{@Scheduled}), aunque la expiración efectiva se evalúa en cada lectura en el intervalo semiabierto $[\text{createdAt}, \text{expiresAt})$.
+
+\subsection{Roles y funcionalidades}
+
+El sistema contempla cuatro perfiles funcionales y sus respectivos flujos principales:
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=4pt]
+  \item \textbf{Usuario anónimo (web pública o extensión sin sesión):}
+  \begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+    \item \emph{Acortar desde la web:} ingresa una URL en \code{/}, recibe \code{201 Created} con el menor alias libre, botón manual \emph{Copiar}, código QR de $256\times256$ px, botón \emph{Descargar QR} (\code{\{alias\}.png}) y cuenta regresiva basada en \code{secondsRemaining}; al cumplirse los 60 minutos la tarjeta pasa visualmente a estado vencido.
+    \item \emph{Acortar desde la extensión sin sesión:} al abrir el popup en Chrome/Firefox sobre una pestaña \code{http}/\code{https}, invoca automáticamente \code{POST /api/v1/links} con \code{reuseExisting: true}. Si la URL ya tenía un enlace público vigente, el backend lo renueva por 60 minutos (\code{200 OK}). Si la pestaña es \code{chrome://}, \code{about:} o ya pertenece a un enlace corto propio, muestra aviso sin llamar a la API.
+  \end{itemize}
+
+  \item \textbf{Usuario autenticado desde dispositivo móvil:}
+  \begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+    \item \emph{Ingreso directo con Google:} accede a \code{/oauth2/authorization/google}, se da de alta automáticamente en su primer ingreso con un nombre provisional \code{usuario-xxxxxxxx} y elige su nombre definitivo único (3 a 20 caracteres \code{[a-z0-9-]} sin guion en los extremos) antes de poder crear enlaces personales.
+    \item \emph{Aprobación de ingreso en computadora:} escanea con la cámara el QR mostrado en \code{/login.html}, abre \code{/l/\{código\}} (redirigido a Google si no tiene sesión móvil), visualiza \code{confirmar-ingreso.html} y confirma explícitamente el acceso (\code{POST /api/v1/login-requests/\{código\}/approve}). Su sesión móvil no tiene límite rígido de 30 minutos.
+  \end{itemize}
+
+  \item \textbf{Usuario autenticado desde navegador de escritorio:}
+  \begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+    \item \emph{Ingreso sin escribir credenciales en la PC:} en \code{/login.html} solicita un código criptográfico de 32 bytes (\code{POST /api/v1/login-requests}) válido por 60 segundos; el cliente consulta el estado cada 2 segundos y renueva el QR automáticamente hasta 10 veces (descartando el código previo). Al aprobarse desde el celular, la sesión de escritorio se inicia rotando el ID de sesión para mitigar \emph{session fixation}.
+    \item \emph{Gestión de cuenta, enlaces personales y extensión autenticada:} en \code{/cuenta.html} (o \code{/\{usuario\}}) crea enlaces \code{/\{usuario\}/\{alias\}} con alias personalizado o secuencial libre, renombra el alias vigente (\code{PATCH /api/v1/me/links/\{alias\}}), cambia su nombre de usuario con reserva y reversión posible durante 10 minutos, y extiende su sesión de computadora (duración fija de 30 minutos con aviso modal 2 minutos antes mediante \code{DesktopSessionFilter}). Desde la extensión de navegador, si la cookie de sesión es válida y el usuario ya eligió su nombre, los enlaces se crean automáticamente en su espacio personal (\code{POST /api/v1/me/links}).
+  \end{itemize}
+
+  \item \textbf{Visitante de enlaces cortos (redirección y período de gracia):}
+  \begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+    \item Al solicitar \code{GET /\{alias\}} o \code{GET /\{usuario\}/\{alias\}} sobre un enlace vigente ($now < \text{expiresAt}$), recibe \code{302 Found} con \code{Cache-Control: no-store} y cabecera \code{Location} hacia la URL destino (nunca \code{301} para evitar caché permanente en el navegador).
+    \item Si el propietario cambió de nombre dentro de los últimos 10 minutos y se accede con \code{/\{anterior\}/\{alias\}}, recibe la página \code{enlace-movido.html} informando la nueva dirección (\code{/\{nuevo\}/\{alias\}}) y la hora exacta de caducidad del nombre anterior, redirigiendo al destino tras 8 segundos (o al pulsar \emph{Continuar al destino}). Si el visitante entra a \code{GET /\{anterior\}}, recibe \code{302} hacia \code{/\{nuevo\}}.
+    \item Ante enlaces inexistentes, expirados o nombres liberados, recibe \code{404 Not Found} con la página uniforme \code{enlace-no-disponible.html} (``Este enlace expiró o no existe'' + botón para crear uno nuevo).
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Evidencia visual}
+
+Las figuras \ref{fig:web-principal} a \ref{fig:swagger-ui} muestran capturas reales obtenidas del sistema en producción (\url{https://paradigmas6.agustingimenez.ar}) y del popup de la extensión Manifest V3.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \screenframe{\linewidth}{01_web_principal.png}
+    \caption{Acortador público en \code{/}: generación en vivo de \code{/5}, QR ZXing, botones de descarga/copiado, vencimiento y descarga del ZIP de extensión.}
+    \label{fig:web-principal}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \screenframe{\linewidth}{04_cuenta_personal.png}
+    \caption{Panel \code{/cuenta.html}: nombre elegido, aviso de reserva de 10 minutos para volver a \code{martinc}, creación de \code{/martin/facultad} y formulario para renombrar alias.}
+    \label{fig:cuenta-personal}
+  \end{subfigure}
+  \caption{Interfaces web principales: flujo anónimo (izquierda) y espacio personal autenticado (derecha).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \screenframe{\linewidth}{02_login_qr.png}
+    \caption{Pantalla \code{/login.html} en producción: código QR dinámico de 60 segundos con renovación automática y enlace alternativo móvil a Google OAuth2.}
+    \label{fig:login-qr}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \screenframe{\linewidth}{08_enlace_movido.png}
+    \caption{Aviso \code{enlace-movido.html} durante el período de gracia de 10 minutos al visitar \code{/martinc/facultad}, indicando la nueva dirección y cuenta regresiva de 8 s.}
+    \label{fig:enlace-movido}
+  \end{subfigure}
+  \caption{Flujo de ingreso por QR en computadora y aviso de transición al cambiar de nombre de usuario.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.34\textwidth}
+    \centering
+    \screenframe{\linewidth}{05_extension_popup.png}
+    \caption{Popup de la extensión Chrome/Firefox acortando automáticamente la pestaña activa en el espacio personal \code{/agustin/1}.}
+    \label{fig:extension-popup}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.62\textwidth}
+    \centering
+    \screenframe{\linewidth}{03_enlace_no_disponible.png}
+    \caption{Respuesta uniforme \code{404 Not Found} (\code{enlace-no-disponible.html}) tanto para alias inexistentes como para enlaces vencidos.}
+    \label{fig:404}
+  \end{subfigure}
+  \caption{Extensión Manifest V3 y manejo de enlaces expirados o inexistentes.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \screenframe{0.88\textwidth}{06_swagger_ui.png}
+  \caption{Contrato OpenAPI 3.1 vivo expuesto en \url{https://paradigmas6.agustingimenez.ar/swagger-ui.html} agrupado por tags funcionales (\emph{Ingreso por QR}, \emph{Cuenta}, \emph{Enlaces} y \emph{Enlaces personales}).}
+  \label{fig:swagger-ui}
+\end{figure}
+
+% ==================== SECCIÓN 2 ====================
+\section{Descripción de Arquitectura}
+
+\subsection{Estilo arquitectónico}
+
+El backend adopta un \textbf{monolito modular en capas} dentro de una arquitectura cliente-servidor REST, ejecutando sobre Spring Boot 4.1.1. Esta organización responde a una decisión arquitectónica explícita (\code{D47} y \code{ADR-0007}, ejecutada en el commit \code{a87efc6}): durante los pasos iniciales de la Etapa 1 se construyó una arquitectura hexagonal estricta (46 archivos con puertos e implementaciones de repositorio separadas), pero al contrastarla con el proyecto de referencia de la cátedra (\code{SpringBootProject}) se optó por simplificarla a la estructura canónica de capas con \code{EntityManager} y JPQL directo en los servicios, sin interfaces \code{Repository} ni abstracciones ceremoniales innecesarias.
+
+Las reglas de dependencia y comunicación entre capas son estrictas:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Seguridad transversal (\code{SecurityConfig}, \code{DesktopSession}, \code{Application}):} cadena de filtros HTTP encargada de invalidar sesiones de escritorio expiradas (\code{DesktopSessionFilter}), emitir el token CSRF diferido en cookie (\code{CsrfCookieFilter}), orquestar el flujo OAuth2/OIDC contra Google, aplicar CORS diferenciado para la extensión y distinguir respuestas \code{401} (JSON en \code{/api/**}) de redirecciones a Google (en \code{/l/*}).
+  \item \textbf{Capa de Presentación / Controladores (\code{app.controller} y \code{app.dto}):} traduce peticiones HTTP, valida firmas de ruta mediante expresiones regulares, delega toda regla de negocio a la capa de servicios y retorna exclusivamente DTOs inmutables (\code{record} Java), imágenes PNG o vistas HTML/redirecciones \code{302}.
+  \item \textbf{Capa de Negocio (\code{app.service}):} concentra las reglas de dominio, validaciones, generación de alias/QR, control transaccional y consultas JPQL parametrizadas mediante \code{EntityManager}. No acopla objetos HTTP de Servlet.
+  \item \textbf{Capa de Mapeo / Persistencia (\code{app.mappings}):} entidades JPA con reglas intrínsecas de entidad (como \code{isExpired(Instant now)} en el nivel más bajo posible para sostener la invariante \code{I1}), persistidas sobre HSQLDB en modo archivo.
+  \item \textbf{Manejo transversal de excepciones (\code{app.exception}):} traductor centralizado \code{@RestControllerAdvice} (\code{GlobalExceptionHandler}) acotado explícitamente a los cuatro controladores REST de API, convirtiendo excepciones de negocio en respuestas estándar \code{ProblemDetail} (RFC 7807) sin interferir con respuestas HTML de \code{RedirectController}.
+\end{itemize}
+
+\subsection{Stack tecnológico}
+
+La Tabla~\ref{tab:stack} detalla las tecnologías seleccionadas y la justificación técnica de cada una respecto al problema y entorno del trabajo práctico.
+
+\begin{table}[H]
+  \centering
+  \caption{Stack tecnológico adoptado en backend, clientes, calidad e infraestructura.}
+  \label{tab:stack}
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.0cm}X@{}}
+    \toprule
+    \textbf{Componente} & \textbf{Tecnología / Versión} & \textbf{Justificación técnica en el proyecto} \\
+    \midrule
+    Lenguaje y build & Java 25 (LTS) \newline Gradle 9.8.1 (Wrapper) & Requerimiento explícito de la cátedra (\code{C16}); Java \code{record} para DTOs y \code{Math.ceilDiv}; Gradle Toolchain asegura compilación reproducible sin instalación previa. \\
+    Framework backend & Spring Boot 4.1.1 \newline (\rpath{webmvc}, \rpath{data-jpa}, \rpath{security-oauth2-client}) & Soporte oficial a Java 25, inyección de dependencias, manejo declarativo de transacciones, \code{@Scheduled}, Spring Security OAuth2/OIDC y CSRF SPA. \\
+    Persistencia y motor & JPA / Hibernate 7 \newline HSQLDB (modo archivo) & Mismo motor que el proyecto de referencia; \rpath{jdbc:hsqldb:file:./data/shortener;shutdown=true} garantiza persistencia entre reinicios (\code{C13}) sin servidor externo y con SQL estándar portátil. \\
+    Generación de QR & Google ZXing 3.5.4 \newline (\code{core} + \code{javase}) & Unifica la generación en backend (\code{D21}) con corrección de errores nivel \code{M} ($\sim 15\%$), margen de 2 módulos y salida PNG directa sin librerías JS en clientes. \\
+    Documentación API & \rpath{springdoc-openapi} 3.1.1 & Genera el esquema OpenAPI 3.1 y Swagger UI vivo en \rpath{/swagger-ui.html} desde anotaciones en controladores y DTOs. \\
+    Inspección docente & \rpath{jpql-console-starter} \newline v1.1.0 & Herramienta de cátedra para demostrar consultas JPQL en defensa; deshabilitada en producción mediante \rpath{HQL_CONSOLE_ENABLED=false}. \\
+    Clientes Web y Extensión & HTML5 / CSS3 / JS ES6 \newline WebExtension Manifest V3 & Cero dependencias frontend/bundlers; rutas relativas en web; único código de extensión compatible con Chrome/Edge y Firefox (\code{gecko}) reempaquetado en build (\code{extensionZip}). \\
+    Pruebas y calidad & JUnit 5, MockMvc, \newline JaCoCo 0.8.15, mutaciones & Tests unitarios, integración con reloj simulable (\code{Clock}), verificación mínima de cobertura en Gradle (\code{check}) y mutaciones sobre invariantes. \\
+    Despliegue VPS & Nginx + Cloudflare TLS \newline systemd (\rpath{pp6-shortener}) & Terminación HTTPS exigida por Google OAuth2 fuera de \code{localhost}; \rpath{SERVER_FORWARD_HEADERS_STRATEGY=native} preserva esquema/host en proxy inverso. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Diagrama de arquitectura}
+
+La Figura~\ref{fig:arquitectura} ilustra la interacción completa entre los clientes externos, la infraestructura HTTPS de frontera, el monolito Spring Boot, la base de datos HSQLDB en disco y el proveedor externo de identidad Google OAuth2/OIDC.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=0.85cm and 0.95cm,
+    box/.style={draw=pp6ink, rounded corners=4pt, fill=white, align=center, font=\small, inner sep=7pt, minimum height=1.05cm, line width=0.8pt},
+    layer/.style={draw=pp6lavender, rounded corners=6pt, fill=pp6soft, inner sep=12pt, line width=1pt},
+    ext/.style={draw=pp6violet, rounded corners=4pt, fill=pp6codebg, align=center, font=\small, inner sep=7pt, line width=0.9pt},
+    arr/.style={-{Stealth[length=2.4mm]}, thick, color=pp6ink},
+    darr/.style={-{Stealth[length=2.4mm]}, thick, dashed, color=pp6violet}
+  ]
+
+  % Clientes
+  \node[box, minimum width=4.1cm] (web) {\textbf{Cliente Web}\\\scriptsize HTML5 + JS (\code{static/})\\\scriptsize \code{/}, \code{/cuenta.html}, \code{/login.html}};
+  \node[box, minimum width=4.3cm, right=0.8cm of web] (ext) {\textbf{Extensión Navegador}\\\scriptsize Manifest V3 (Chrome / Firefox)\\\scriptsize \code{activeTab} + cookie \code{SameSite=Lax}};
+  \node[box, minimum width=4.1cm, right=0.8cm of ext] (mob) {\textbf{Navegador Móvil}\\\scriptsize Cámara QR (\code{/l/\{code\}})\\\scriptsize y login directo Google};
+
+  % Proxy
+  \node[ext, minimum width=14.1cm, below=0.9cm of ext] (proxy) {\textbf{Cloudflare + Reverse Proxy Nginx (HTTPS :443 \textrightarrow{} HTTP 127.0.0.1:8080)}\\\scriptsize Cabeceras \code{X-Forwarded-Proto/Host/For} (\code{SERVER\_FORWARD\_HEADERS\_STRATEGY=native})};
+
+  % Backend Spring Boot
+  \node[box, minimum width=13.5cm, below=1.1cm of proxy] (sec) {\textbf{Seguridad y Filtros (\code{SecurityConfig}, \code{DesktopSessionFilter}, \code{CsrfCookieFilter}, CORS)}\\\scriptsize OAuth2 Login \textperiodcentered{} Cookie \code{JSESSIONID} (30 min en PC) \textperiodcentered{} CSRF \code{XSRF-TOKEN} (exento en \code{POST /links} y extensión)};
+
+  \node[box, minimum width=7.2cm, below=0.75cm of sec.south west, anchor=north west] (ctrl) {\textbf{Controladores y DTOs (\code{app.controller}, \code{app.dto})}\\\scriptsize \code{LinkController}, \code{AccountController}, \code{UserLinkController}\\\scriptsize \code{LoginRequestController}, \code{RedirectController}, \code{PageController}\\\scriptsize \code{ExtensionController} (.zip dinámico), \code{ColoquioController}};
+
+  \node[box, minimum width=5.6cm, right=0.7cm of ctrl] (exc) {\textbf{Excepciones (\code{app.exception})}\\\scriptsize \code{GlobalExceptionHandler} (\code{@RestControllerAdvice})\\\scriptsize ProblemDetail RFC 7807 (\code{400}, \code{401}, \code{404}, \code{409}, \code{503})};
+
+  \node[box, minimum width=13.5cm, below=0.8cm of ctrl.south west, anchor=north west] (svc) {\textbf{Servicios de Dominio (\code{app.service}) + \code{Clock} UTC + \code{@Scheduled}}\\\scriptsize \code{LinkService} (\code{TransactionTemplate}) \textperiodcentered{} \code{PersonalLinkService} \textperiodcentered{} \code{UserService}\\\scriptsize \code{LoginRequestService} \textperiodcentered{} \code{AliasGenerator} \textperiodcentered{} \code{UrlValidator} \textperiodcentered{} \code{QrService} (ZXing)};
+
+  \node[box, minimum width=13.5cm, below=0.8cm of svc] (map) {\textbf{Persistencia ORM (\code{app.mappings} + \code{EntityManager} / Hibernate 7)}\\\scriptsize \code{ShortLink} \textperiodcentered{} \code{AppUser} \textperiodcentered{} \code{PersonalLink} \textperiodcentered{} \code{LoginRequest}};
+
+  \begin{scope}[on background layer]
+    \node[layer, fit=(sec)(ctrl)(exc)(svc)(map), label={[anchor=north west,font=\bfseries\small\color{pp6ink}]north west:Backend Spring Boot 4.1.1 (Java 25)}] (backend) {};
+  \end{scope}
+
+  % Externos abajo (separados sin solapamiento)
+  \node[ext, text width=6.1cm, below=1.05cm of map.south west, anchor=north west] (db) {\textbf{Base de Datos HSQLDB}\\\scriptsize Modo archivo en disco:\\\scriptsize \rpath{/var/lib/pp6-shortener/data/shortener.*}\\\scriptsize Persistencia entre reinicios (\code{shutdown=true})};
+  \node[ext, text width=6.1cm, below=1.05cm of map.south east, anchor=north east] (google) {\textbf{Google Identity (OAuth2 / OIDC)}\\\scriptsize \code{accounts.google.com} (scopes \code{openid, email})\\\scriptsize Callback \code{/login/oauth2/code/google}};
+
+  % Flechas
+  \draw[arr] (web.south) -- (web.south |- proxy.north);
+  \draw[arr] (ext.south) -- (proxy.north);
+  \draw[arr] (mob.south) -- (mob.south |- proxy.north);
+  \draw[arr] (proxy.south) -- (sec.north);
+  \draw[arr] (sec.south -| ctrl.north) -- (ctrl.north);
+  \draw[darr] (exc.west) -- (ctrl.east);
+  \draw[arr] (ctrl.south) -- (ctrl.south |- svc.north);
+  \draw[arr] (svc.south) -- (map.north);
+  \draw[arr] (map.south -| db.north) -- (db.north);
+  \draw[darr] (sec.east) -- ++(1.3,0) |- (google.east) node[pos=0.25, right, font=\scriptsize, color=pp6violet] {OIDC / JWT};
+
+  \end{tikzpicture}%
+  }
+  \caption{Diagrama de arquitectura de alto nivel: interacción entre clientes, proxy HTTPS, capas del monolito Spring Boot, HSQLDB y Google OAuth2.}
+  \label{fig:arquitectura}
+\end{figure}
+
+% ==================== SECCIÓN 3 ====================
+\section{Descripción de Diseño}
+
+\subsection{Modelo de datos y mapeo objeto-relacional}
+
+El esquema relacional consta de cuatro entidades JPA ubicadas en \code{app.mappings}, con nombres y restricciones verificadas directamente sobre el motor HSQLDB en producción. La Figura~\ref{fig:der} presenta el Diagrama Entidad-Relación completo.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=1.6cm and 2.2cm,
+    ent/.style={
+      draw=pp6ink, line width=0.9pt, rounded corners=3pt, fill=white,
+      font=\footnotesize, inner sep=0pt, minimum width=5.8cm
+    },
+    rel/.style={-{Stealth[length=2.2mm]}, thick, color=pp6ink}
+  ]
+
+  % SHORT_LINK
+  \node[ent] (shortlink) {
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.65cm}@{}}
+      \multicolumn{1}{c}{\cellcolor{pp6soft}\textbf{\color{pp6ink}\texttt{short\_link} (ShortLink)}} \\
+      \midrule
+      \textbf{PK} \code{alias} : \code{VARCHAR(16)} \\
+      \code{original\_url} : \code{VARCHAR(2048) NOT NULL} \\
+      \code{created\_at} : \code{TIMESTAMP NOT NULL} \\
+      \code{expires\_at} : \code{TIMESTAMP NOT NULL} \emph{(IDX)} \\
+    \end{tabular}
+  };
+
+  % APP_USER
+  \node[ent, right=2.1cm of shortlink] (appuser) {
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.95cm}@{}}
+      \multicolumn{1}{c}{\cellcolor{pp6soft}\textbf{\color{pp6ink}\texttt{app\_user} (AppUser)}} \\
+      \midrule
+      \textbf{PK} \code{id} : \code{BIGINT IDENTITY} \\
+      \textbf{UK} \code{google\_subject} : \code{VARCHAR(255) NOT NULL} \\
+      \code{email} : \code{VARCHAR(320)} \\
+      \textbf{UK} \code{username} : \code{VARCHAR(20) NOT NULL} \\
+      \code{username\_chosen} : \code{BOOLEAN NOT NULL} \\
+      \textbf{UK} \code{previous\_username} : \code{VARCHAR(20)} \\
+      \code{previous\_username\_released\_at} : \code{TIMESTAMP} \\
+      \code{created\_at} : \code{TIMESTAMP NOT NULL} \\
+    \end{tabular}
+  };
+
+  % LOGIN_REQUEST
+  \node[ent, below=1.85cm of shortlink] (loginreq) {
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.65cm}@{}}
+      \multicolumn{1}{c}{\cellcolor{pp6soft}\textbf{\color{pp6ink}\texttt{login\_request} (LoginRequest)}} \\
+      \midrule
+      \textbf{PK} \code{code} : \code{VARCHAR(43)} \\
+      \code{created\_at} : \code{TIMESTAMP NOT NULL} \\
+      \code{expires\_at} : \code{TIMESTAMP NOT NULL} \emph{(IDX)} \\
+      \code{status} : \code{VARCHAR(16) NOT NULL} \\
+      \textbf{FK} \code{user\_id} : \code{BIGINT} \emph{(nullable \textrightarrow{} app\_user)} \\
+    \end{tabular}
+  };
+
+  % PERSONAL_LINK
+  \node[ent, below=1.85cm of appuser] (personallink) {
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.95cm}@{}}
+      \multicolumn{1}{c}{\cellcolor{pp6soft}\textbf{\color{pp6ink}\texttt{personal\_link} (PersonalLink)}} \\
+      \midrule
+      \textbf{PK} \code{id} : \code{BIGINT IDENTITY} \\
+      \textbf{FK/UK} \code{owner\_id} : \code{BIGINT NOT NULL} \emph{(\textrightarrow{} app\_user)} \\
+      \textbf{UK} \code{alias} : \code{VARCHAR(32) NOT NULL} \\
+      \code{original\_url} : \code{VARCHAR(2048) NOT NULL} \\
+      \code{created\_at} : \code{TIMESTAMP NOT NULL} \\
+      \code{expires\_at} : \code{TIMESTAMP NOT NULL} \emph{(IDX)} \\
+    \end{tabular}
+  };
+
+  % Relaciones
+  \draw[rel] (appuser.south) -- (personallink.north)
+    node[pos=0.16, right, font=\scriptsize, color=pp6violet] {1}
+    node[pos=0.50, right, font=\scriptsize, color=pp6muted] {posee (\code{owner\_id})}
+    node[pos=0.84, right, font=\scriptsize, color=pp6violet] {0..N};
+
+  \draw[rel] (appuser.south west) -- ++(-0.5,-0.55) -| (loginreq.north);
+  \node[above left=2pt and 6pt of appuser.south west, yshift=-14pt, font=\scriptsize, color=pp6violet] {0..1};
+  \node[above=18pt of loginreq.north, xshift=48pt, font=\scriptsize, color=pp6muted] {aprueba (\code{user\_id})};
+  \node[above right=2pt and 4pt of loginreq.north, font=\scriptsize, color=pp6violet] {0..N};
+
+  \end{tikzpicture}%
+  }
+  \caption{Diagrama Entidad-Relación (DER) del modelo JPA sobre HSQLDB: claves primarias (PK), únicas (UK), foráneas (FK) e índices sobre \code{expires\_at} (IDX).}
+  \label{fig:der}
+\end{figure}
+
+Las decisiones de mapeo objeto-relacional y restricciones principales son:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=3pt]
+  \item \textbf{\code{ShortLink} (\code{short\_link}):} usa \code{alias} (\code{VARCHAR(16)}) como clave primaria natural sin clave sustituta. De esta manera, la propia base de datos impide duplicados ante concurrencia (\code{I2}) cuando se persiste mediante \code{EntityManager.persist} (nunca \code{merge}, evitando sobrescrituras silenciosas). La regla de caducidad vive en \code{isExpired(Instant now)} evaluando \code{!now.isBefore(expiresAt)} (intervalo semiabierto $[\text{createdAt}, \text{expiresAt})$). El índice \code{idx\_short\_link\_expires\_at} acelera tanto el cálculo de alias libres (\code{expiresAt > :now}) como el borrado por cron (\code{expiresAt <= :now}).
+  \item \textbf{\code{AppUser} (\code{app\_user}):} identificada por clave autogenerada \code{IDENTITY} y vinculada al identificador inmutable \code{google\_subject} (\code{sub} de OIDC, índice único), de modo que el usuario conserva su cuenta aunque cambie de correo. El booleano \code{username\_chosen} distingue el nombre aleatorio inicial (\code{usuario-xxxxxxxx}) del elegido por el usuario, bloqueando la creación de enlaces personales (\code{409}) hasta su reemplazo. Los campos \code{previous\_username} (con restricción \code{UNIQUE} para evitar que dos usuarios reserven el mismo nombre antiguo) y \code{previous\_username\_released\_at} implementan el período de gracia de 10 minutos (\code{D55}); el método \code{hasReservedPreviousUsername(now)} valida vigencia temporal en cada lectura.
+  \item \textbf{\code{PersonalLink} (\code{personal\_link}):} referencia a \code{AppUser} mediante \code{@ManyToOne(fetch = FetchType.LAZY, optional = false)} sobre \code{owner\_id}. Al apuntar a la entidad usuario y no al string \code{username}, todo enlace personal sigue automáticamente al propietario tras un cambio de nombre (\code{D48}). La unicidad por espacio de usuario se impone a nivel de motor mediante la restricción compuesta \code{uk\_personal\_link\_owner\_alias(owner\_id, alias)}.
+  \item \textbf{\code{LoginRequest} (\code{login\_request}):} su clave primaria es el secreto criptográfico \code{code} (\code{VARCHAR(43)}, resultado de codificar 32 bytes de \code{SecureRandom} en Base64URL sin padding). Modela la máquina de estados \code{Status} (\code{PENDING}, \code{APPROVED}, \code{CONSUMED}) persistida con \code{EnumType.STRING}. La asociación opcional \code{user\_id} (\code{FetchType.LAZY}) permanece \code{NULL} hasta que un teléfono autenticado ejecuta la transición atómica \code{PENDING -> APPROVED}.
+\end{itemize}
+
+\subsection{Diseño de la API REST y rutas web}
+
+Todos los endpoints REST se versionan bajo \code{/api/v1} (\code{D25}), expresan timestamps en UTC ISO-8601, devuelven DTOs inmutables y reportan errores uniformes en formato \textbf{ProblemDetail (RFC 7807)} con \code{Content-Type: application/problem+json}. Las operaciones autenticadas de navegador utilizan cookie de sesión \code{SameSite=Lax} y protección CSRF vía cookie \code{XSRF-TOKEN} retornada en cabecera \code{X-XSRF-TOKEN}, exceptuando únicamente \code{POST /api/v1/links} y las peticiones \code{POST /api/v1/me/links} cuyo encabezado \code{Origin} corresponda a \code{chrome-extension://} o \code{moz-extension://} (\code{D60}).
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.15cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{3.45cm}>{\raggedright\arraybackslash}p{2.25cm}>{\raggedright\arraybackslash}p{3.60cm}@{}}
+  \caption{Catálogo completo de endpoints REST y rutas de redirección/páginas del sistema.}
+  \label{tab:endpoints} \\
+  \toprule
+  \textbf{Método} & \textbf{Ruta} & \textbf{Parámetros / Body} & \textbf{Auth / CSRF} & \textbf{Respuestas} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Método} & \textbf{Ruta} & \textbf{Parámetros / Body} & \textbf{Auth / CSRF} & \textbf{Respuestas} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+
+  \code{POST} & \rpath{/api/v1/links} & JSON: \rpath{{url, reuseExisting?}} & Pública / sin CSRF & \code{201} creado; \code{200} renovado; \code{400} URL; \code{503} sin alias \\
+  \code{GET} & \rpath{/api/v1/links/{alias}/qr} & \code{alias} \rpath{[A-Za-z0-9]{1,16}}, \code{size} (128..1024), \code{download} & Pública & \code{200 image/png}; \code{400} tamaño; \code{404} expirado/inexistente \\
+  \code{GET} & \rpath{/api/v1/me} & -- & Sesión (\code{401}) & \code{200} \rpath{AccountResponse} (alta en primer ingreso) \\
+  \code{PUT} & \rpath{/api/v1/me/username} & JSON: \rpath{{username}} & Sesión + CSRF & \code{200} guardado; \code{400} formato/reservado; \code{409} en uso o bloqueado \\
+  \code{POST} & \rpath{/api/v1/me/links} & JSON: \rpath{{url, alias?, reuseExisting?}} & Sesión + CSRF (exento ext.) & \code{201} creado; \code{200} renovado; \code{400}; \code{409} sin nombre o alias en uso \\
+  \code{PATCH} & \rpath{/api/v1/me/links/{alias}} & \code{alias} \rpath{[A-Za-z0-9-]{1,32}}, JSON \rpath{{alias}} & Sesión + CSRF & \code{200} renombrado; \code{400}; \code{404} no vigente; \code{409} alias tomado \\
+  \code{GET} & \rpath{/api/v1/me/session} & -- & Sesión (\code{401}) & \code{200} \rpath{SessionResponse} (\code{limited}, \rpath{secondsRemaining}, \rpath{warningSeconds}) \\
+  \code{POST} & \rpath{/api/v1/me/session/extend} & -- & Sesión + CSRF & \code{200} extiende 30 min en PC; \code{401} si venció \\
+  \code{GET} & \rpath{/api/v1/users/{user}/links/{alias}/qr} & \code{size} (128..1024), \code{download} & Pública & \code{200 image/png} (\rpath{{user}-{alias}.png}); \code{400}; \code{404} \\
+  \code{POST} & \rpath{/api/v1/login-requests} & Sin cuerpo & Pública + CSRF (sesión PC) & \code{201} \rpath{LoginStatusResponse} (\code{PENDING}, 60 s); descarta código previo \\
+  \code{GET} & \rpath{/api/v1/login-requests/current/qr} & Cookie de sesión & Pública & \code{200 image/png} del enlace \rpath{/l/{code}}; \code{404} sin código \\
+  \code{GET} & \rpath{/api/v1/login-requests/current} & Cookie de sesión & Pública & \code{200} (\code{PENDING}, \code{APPROVED} con inicio de sesión, o \code{EXPIRED}) \\
+  \code{POST} & \rpath{/api/v1/login-requests/{code}/approve} & \code{code} de 43 caracteres & Sesión + CSRF & \code{204 No Content}; \code{401}; \code{404} código expirado o ya usado \\
+  \code{POST} & \rpath{/api/v1/logout} & -- & Sesión + CSRF & \code{204} invalida sesión \\
+  \code{GET} & \rpath{/{name:[A-Za-z0-9-]{1,20}}} & Nombre de usuario o alias & Pública & \code{200} cuenta; \code{302} a nuevo nombre o URL pública; \code{404} HTML \\
+  \code{GET} & \rpath{/{user}/{alias}} & \code{user} (3..20), \code{alias} (1..32) & Pública & \code{302} destino; \code{200} \rpath{enlace-movido.html}; \code{404} HTML \\
+  \code{GET} & \rpath{/l/{code}}, \rpath{/coloquio}, \rpath{/descargas/acortador-pp6.zip} & -- & \rpath{/l/*} exige Google OAuth2 & \code{200} confirmación móvil / guía / extensión con \rpath{app.base-url} \\
+\end{longtable}
+
+\subsubsection*{Ejemplos de contratos JSON (Request / Response)}
+
+\textbf{1. Creación de enlace público (\code{POST /api/v1/links} \textrightarrow{} \code{201 Created} + cabecera \code{Location}):}
+\begin{lstlisting}
+// Request
+{
+  "url": "https://drive.google.com/drive/folders/1a2b3c4d5e6f7g8h9?usp=sharing",
+  "reuseExisting": false
+}
+
+// Response 201 Created
+{
+  "alias": "5",
+  "shortUrl": "https://paradigmas6.agustingimenez.ar/5",
+  "originalUrl": "https://drive.google.com/drive/folders/1a2b3c4d5e6f7g8h9?usp=sharing",
+  "createdAt": "2026-12-04T01:15:00Z",
+  "expiresAt": "2026-12-04T02:15:00Z",
+  "secondsRemaining": 3600,
+  "qrUrl": "https://paradigmas6.agustingimenez.ar/api/v1/links/5/qr"
+}
+\end{lstlisting}
+
+\textbf{2. Respuesta de cuenta con nombre reservado (\code{GET /api/v1/me} \textrightarrow{} \code{200 OK}) y error \code{409 Conflict} al intentar otro cambio:}
+\begin{lstlisting}
+// GET /api/v1/me -> 200 OK
+{
+  "username": "martin",
+  "usernameChosen": true,
+  "email": "mcrespo@fie.undef.edu.ar",
+  "namespaceUrl": "https://paradigmas6.agustingimenez.ar/martin/",
+  "previousUsername": "martinc",
+  "previousUsernameReleasedAt": "2026-12-04T01:35:00Z",
+  "secondsUntilPreviousReleased": 540
+}
+
+// PUT /api/v1/me/username {"username":"otro"} durante la reserva -> 409 ProblemDetail
+{
+  "type": "about:blank",
+  "title": "Cambio de nombre en curso",
+  "status": 409,
+  "detail": "Tu nombre anterior \"martinc\" sigue reservado: hasta que se libere solo podés volver a él",
+  "instance": "/api/v1/me/username",
+  "previousUsername": "martinc",
+  "releasedAt": "2026-12-04T01:35:00Z"
+}
+\end{lstlisting}
+
+\textbf{3. Error de validación (\code{POST /api/v1/links} con URL sin esquema \textrightarrow{} \code{400 Bad Request}) y estado de ingreso QR (\code{GET /api/v1/login-requests/current}):}
+\begin{lstlisting}
+// Error 400 application/problem+json
+{
+  "title": "URL inválida",
+  "status": 400,
+  "detail": "La dirección debe empezar con http:// o https://",
+  "instance": "/api/v1/links"
+}
+
+// Estado QR: PENDING (mientras espera) -> APPROVED (tras aprobar en celular)
+{ "status": "PENDING", "secondsRemaining": 58 }
+{ "status": "APPROVED", "secondsRemaining": 60 }
+\end{lstlisting}
+
+\subsection{Estructura de componentes}
+
+El paquete raíz \code{app} organiza todas las clases según el rol que desempeñan en la arquitectura en capas (Tabla~\ref{tab:componentes}).
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.65cm}>{\raggedright\arraybackslash}p{3.95cm}p{9.1cm}@{}}
+  \caption{Organización de paquetes y responsabilidades de las clases clave en \code{src/main/java/app}.}
+  \label{tab:componentes} \\
+  \toprule
+  \textbf{Paquete} & \textbf{Clases} & \textbf{Responsabilidad técnica} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Paquete} & \textbf{Clases} & \textbf{Responsabilidad técnica} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+
+  \code{app} & \code{Application} \newline \code{SecurityConfig} \newline \code{DesktopSession} &
+  Arranque Spring Boot, \code{@EnableScheduling}, bean \code{Clock} UTC truncado a milisegundos, CORS diferenciado para extensión (\code{/api/v1/me/**} con credenciales, \code{/api/**} sin credenciales). \code{SecurityConfig} configura OAuth2 Google, \code{DesktopSessionFilter} (cierra sesiones de escritorio tras 30 min) y \code{CsrfCookieFilter}. \\
+
+  \code{app.controller} & \code{LinkController} \newline \code{AccountController} \newline \code{UserLinkController} \newline \code{LoginRequestController} &
+  Controladores REST de la API v1: traducen peticiones JSON/HTTP hacia los servicios y emiten PNG con \code{CacheControl.noStore()}. \code{LoginRequestController} ejecuta \code{request.changeSessionId()} al consumir el QR para evitar fijación de sesión. \\
+
+  \code{app.controller} & \code{RedirectController} \newline \code{PageController} \newline \code{ExtensionController} \newline \code{ColoquioController} \newline \code{CurrentUser} &
+  \code{RedirectController} despacha \code{/\{nombre\}} (cuenta, \code{302} por nombre anterior reservado o alias público) y \code{/\{usuario\}/\{alias\}} (\code{302}, aviso \code{enlace-movido.html} o \code{404}). \code{ExtensionController} reescribe \code{config.js} dentro del ZIP con \code{app.base-url}. \code{CurrentUser} da de alta o recupera \code{AppUser} desde \code{OidcUser} o \code{sub}. \\
+
+  \code{app.service} & \code{LinkService} \newline \code{PersonalLinkService} \newline \code{UserService} \newline \code{LoginRequestService} &
+  Reglas de negocio y consultas JPQL directas vía \code{EntityManager}. \code{LinkService.shorten} utiliza \code{TransactionTemplate} por intento (en lugar de \code{@Transactional}) para aislar violaciones de PK ante concurrencia y limpia vencidos con \code{@Scheduled}. \code{UserService} garantiza reserva exclusiva y disponibilidad contra alias públicos vigentes. \code{LoginRequestService} ejecuta \code{UPDATE} condicional para aprobación y consumo de un solo uso. \\
+
+  \code{app.service} & \code{AliasGenerator} \newline \code{UrlValidator} \newline \code{QrService} &
+  Componentes de responsabilidad única: \code{AliasGenerator} calcula el menor entero $n \ge 1$ en base 33 libre salteando \code{taken} y palabras reservadas en cota $|taken| + |reserved| + 1$; \code{UrlValidator} valida esquema \code{http/https}, host, puerto $\le 65535$ y longitud $\le 2048$; \code{QrService} genera matrices ZXing PNG de 128..1024 px. \\
+
+  \code{app.mappings} & \code{ShortLink}, \code{AppUser}, \newline \code{PersonalLink}, \code{LoginRequest} &
+  Entidades JPA con restricciones de integridad en BD, índices sobre \code{expires\_at} y lógica de expiración encapsulada (\code{isExpired(now)}, \code{hasReservedPreviousUsername(now)}). \\
+
+  \code{app.dto} & 8 \code{record}s inmutables &
+  \code{ShortenRequest}, \code{ShortLinkResponse}, \code{AccountResponse}, \code{ChooseUsernameRequest}, \code{PersonalLinkRequest}, \code{ChangeAliasRequest}, \code{LoginStatusResponse}, \code{SessionResponse}. Redondean \code{secondsRemaining} hacia arriba con \code{Math.ceilDiv}. \\
+
+  \code{app.exception} & \code{GlobalExceptionHandler} \newline + 12 excepciones de dominio &
+  \code{@RestControllerAdvice} restringido por \code{assignableTypes} a los cuatro controladores REST. Convierte \code{InvalidUrlException}, \code{InvalidQrSizeException}, \code{LinkNotFoundException}, \code{AliasUnavailableException}, \code{UsernameUnavailableException}, \code{UsernameChangeLockedException}, etc., en \code{ProblemDetail} HTTP \code{400/401/404/409/503}. \\
+\end{longtable}
+
+% ==================== SECCIÓN 4 ====================
+\section{Experiencia de Desarrollo Asistido por IA}
+
+\subsection{Metodología de trabajo}
+
+El desarrollo combinó trabajo asistido mediante \textbf{Claude Code (Claude Opus)} y \textbf{Cursor}, estructurado bajo un flujo incremental por pasos y separación de roles entre los tres integrantes (\emph{Operador}, \emph{Probador} y \emph{Observador}), operando en ramas \code{dev/<integrante>} integradas sobre \code{main} tras verificación cruzada.
+
+Para evitar la pérdida de coherencia arquitectónica y las suposiciones arbitrarias en sesiones largas de IA, se diseñó la siguiente estrategia de contexto y \emph{prompting}:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=3pt]
+  \item \textbf{Fuente única de verdad (\code{contexto.md}):} se consolidaron antes de programar las respuestas cerradas del Cliente (\code{C1..C20}), decisiones técnicas numeradas (\code{D1..D60}), invariantes no negociables (\code{I1..I7}), contratos JSON, matriz de casos de prueba (\code{TC-01..TC-61}) y ADRs. Todo \emph{prompt} declaraba la jerarquía de fuentes: \emph{consigna $>$ respuestas del cliente $>$ decisiones del equipo}.
+  \item \textbf{Prompt maestro + prompts acotados por paso con TDD:} cada sesión iniciaba pidiendo un resumen de invariantes y un plan breve antes de escribir archivos (\emph{``solo el paso pedido, primero test en rojo, luego implementación mínima y verificación real''}).
+  \item \textbf{Flujo ante cambios de requerimiento (``volantazos'' de Etapa 2):} al recibir los nuevos requisitos (alias mínimos secuenciales, extensión sin botón, usuarios OAuth2, QR de login y período de gracia), se utilizó un prompt de análisis de impacto que obligaba a revisar primero qué decisiones \code{D\#} y \code{C\#} se veían afectadas y actualizar \code{contexto.md} antes de tocar código.
+  \item \textbf{Prompt de revisión independiente en modo ``solo reporte'':} la verificación de cada paso se ejecutaba en una sesión limpia instruida para no editar código y reportar únicamente desviaciones respecto de \code{contexto.md}, invariantes sin mutación o criterios sin test.
+\end{itemize}
+
+\subsection{Problemas y alucinaciones detectados y resueltos}
+
+Durante las Etapas 1 y 2 se registraron cuatro dificultades técnicas relevantes originadas por código, suposiciones o omisiones generadas por la IA, todas documentadas en commits y tests del repositorio:
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=5pt]
+  \item \textbf{Falla oculta por reloj fijo: \code{secondsRemaining: 3599} en producción (commit \code{4d3d99b}):}
+  \begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+    \item \emph{Problema:} en la implementación inicial de \code{ShortLinkResponse}, la IA calculó los segundos restantes con \code{Duration.between(now, expiresAt).toSeconds()}, que trunca hacia abajo. En la suite de tests con \code{Clock.fixed}, la persistencia y el armado de la respuesta ocurrían en exactamente $0\text{ ms}$, devolviendo siempre \code{3600}.
+    \item \emph{Detección y solución:} al probar la primera compilación desplegada en el VPS (\url{https://paradigmas6.agustingimenez.ar}), los pocos milisegundos transcurridos entre el \code{persist} y la respuesta en el controlador provocaban que la API devolviera \code{"secondsRemaining": 3599} recién creado el enlace (y hubiese devuelto \code{0} en el último segundo de vida del enlace). Se reprodujo el bug agregando tests de milisegundos en \code{ShortLinkResponseTest}, se reemplazó el cálculo por \code{Math.ceilDiv(millis, 1000)} y se añadió una prueba de mutación dedicada (\code{D24}: \code{ceilDiv} $\rightarrow$ \code{floorDiv}).
+  \end{itemize}
+
+  \item \textbf{Sobre-arquitectura hexagonal inicial y pérdida silenciosa de protección en \code{I2} tras el refactor (commit \code{a87efc6}):}
+  \begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+    \item \emph{Problema:} guiada por patrones empresariales genéricos, la IA generó inicialmente una arquitectura hexagonal de 46 archivos (puertos en \code{domain.port}, adaptadores JPA y paquete \code{ar.edu.undef.fie.pp6.shortener}), divergente del estilo directo de la cátedra (\code{SpringBootProject}). Al reestructurar el proyecto a capas directas (\code{app.service} con \code{EntityManager}), los 117 tests migrados pasaron en verde.
+    \item \emph{Detección y solución:} al correr la batería completa de mutaciones (\code{mutation-test.ps1}), la mutación sobre la invariante \code{I2} (cambiar \code{em.persist(link)} por \code{em.merge(link)}) \textbf{sobrevivió}: durante la fusión del antiguo repositorio en \code{LinkService}, la IA había omitido migrar el caso que comprobaba la no sobrescritura de un alias existente. Se agregó el test \code{neverOverwritesAnExistingAliasEvenIfItLookedFree} en \code{LinkServiceTest} y se verificó la detección $3/3$ de las mutaciones del núcleo de persistencia.
+  \end{itemize}
+
+  \item \textbf{Alucinaciones sobre la librería estándar (\code{java.net.URI}) e Hibernate (\code{flush}):}
+  \begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+    \item \emph{Problema:} en \code{UrlValidator}, la IA asumió que \code{new URI(url).parseServerAuthority()} rechazaba puertos inválidos fuera del rango TCP ($> 65535$). En paralelo, en la Etapa 1 generó un comentario afirmando que \code{em.flush()} tras eliminar un enlace vencido era indispensable para evitar una violación de clave primaria al reasignar.
+    \item \emph{Detección y solución:} al diseñar pruebas de valores límite, un caso con puerto \code{99999} atravesó \code{URI.parseServerAuthority()} sin excepción; se añadió la validación explícita \code{uri.getPort() <= 65\_535}. Respecto a Hibernate, la mutación que suprimía el \code{flush} previo demostró que Hibernate 7 ordena automáticamente \code{DELETE} antes de \code{INSERT}; en cambio, el \code{flush} en \code{tryCreate} tras \code{em.persist(link)} sí es imprescindible para capturar \code{EntityExistsException} dentro del bloque \code{try} de cada intento y no recién al hacer \emph{commit} en \code{TransactionTemplate}.
+  \end{itemize}
+
+  \item \textbf{Colisión de rutas wildcard, especificidad CSS \code{[hidden]} y CSRF/CORS para la extensión en Etapa 2:}
+  \begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+    \item \emph{Problema:} al incorporar la guía \code{/coloquio} junto al controlador wildcard \code{GET /\{name:[A-Za-z0-9-]\{1,20\}\}} de \code{RedirectController}, las peticiones a \code{/coloquio} coincidían con la expresión regular de alias y retornaban \code{404}. En la interfaz web, clases con \code{display: flex} anulaban el atributo HTML \code{hidden} dejando bloques ocultos visibles al iniciar. Finalmente, en Etapa 2, los pedidos \code{POST /api/v1/me/links} enviados por la extensión desde origen \code{chrome-extension://} fallaban por preflight CORS bloqueado antes de MVC y por falta de token CSRF.
+    \item \emph{Detección y solución:} mediante pruebas en navegador real e integración (\code{WebClientStaticFilesTest}, \code{CorsTest}, \code{AccountAndLoginTest}) se creó \code{ColoquioController} reservando la palabra \code{coloquio}, se blindó \code{[hidden] \{ display: none !important; \}} en \code{styles.css} con un test automatizado, y se configuró \code{.cors(Customizer.withDefaults())} en \code{SecurityConfig} junto con \code{allowCredentials(true)} exclusivo para \code{/api/v1/me/**} y exención CSRF restringida a orígenes de extensión (\code{fromExtension(...)}). Asimismo, el despliegue tras Nginx requirió \code{SERVER\_FORWARD\_HEADERS\_STRATEGY=native} para que OAuth2 generara callbacks \code{https://}.
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Criterio de validación}
+
+Ninguna salida generada por la IA fue aceptada únicamente por compilar o pasar pruebas autogeneradas. El equipo aplicó una \textbf{Definición de Terminado} estricta basada en cuatro filtros independientes:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{TDD y prohibición de relajar aserciones:} todo requisito o bug reproducido (como \code{secondsRemaining} o el puerto \code{99999}) contó primero con su test en rojo, prohibiéndose modificar tests existentes para ocultar regresiones.
+  \item \textbf{Pruebas de mutación sobre invariantes:} en la Etapa 1 se definieron 30 mutaciones concretas en \code{scripts/mutation-test.ps1} (rompiendo \code{I1..I6}, códigos \code{302\textrightarrow{}301}, \code{persist\textrightarrow{}merge}, \code{ceilDiv\textrightarrow{}floorDiv}, condiciones de borrado y CORS) verificando que ninguna sobreviviera sin hacer fallar al menos un test.
+  \item \textbf{Verificación de extremo a extremo contra la instancia real:} cada hito se validó con \code{curl -i}, inspección real de cabeceras \code{Location}, \code{Cache-Control} y \code{Set-Cookie}, decodificación binaria de los PNG generados con ZXing (\code{QrDecoder} en tests y escaneo físico con cámara móvil), y consulta directa sobre el archivo HSQLDB tras reiniciar el proceso.
+  \item \textbf{Auditoría de arquitectura y métricas JaCoCo:} revisión manual de cada \emph{diff} verificando ausencia de entidades JPA expuestas en controladores, ausencia de secretos en Git (\code{I5}) y cumplimiento del umbral de cobertura en Gradle (\code{./gradlew check}).
+\end{enumerate}
+
+% ==================== SECCIÓN 5 ====================
+\section{Pruebas y Ejecución del Sistema}
+
+\subsection{Estrategia de testing}
+
+La estrategia de verificación combina pruebas unitarias puras, pruebas de integración Spring con base en memoria y reloj manipulable (\code{MutableClock} + \code{ScriptedAliasGenerator}), pruebas de concurrencia multi-hilo, pruebas de persistencia física ante reinicio del contexto Spring y validaciones de archivos estáticos y empaquetado de la extensión. La IA asistió en la generación del esqueleto de casos según la matriz de partición de equivalencia y valores límite (\code{TC-01..TC-61}), siendo auditada manualmente en cada valor borde y complementada con casos de Etapa 2.
+
+La Tabla~\ref{tab:tests} resume el estado real verificado al ejecutar \code{./gradlew check --no-daemon}: \textbf{237 tests ejecutados, 0 fallos, 0 errores, 0 omitidos}.
+
+\begin{table}[H]
+  \centering
+  \caption{Distribución real de la suite automatizada (237 tests en verde en \code{./gradlew check}).}
+  \label{tab:tests}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.8cm}cX@{}}
+    \toprule
+    \textbf{Clase de prueba} & \textbf{Tests} & \textbf{Escenarios críticos cubiertos} \\
+    \midrule
+    \code{LinkServiceTest} & 31 & Creación con reintentos y concurrencia en 2 hilos (\code{I2}), reasignación de vencidos (\code{D6}), bucles (\code{D13}), bloqueo contra nombres de usuario (\code{D54}), renovación, resolución y borrado (\code{@Scheduled}). \\
+    \code{LinkControllerTest} & 29 & \code{POST /api/v1/links} (\code{201/200/400/503}), \code{ProblemDetail}, \code{GET .../qr} con decodificación ZXing (\code{I4}), \code{size} fuera de rango y \code{download=true}. \\
+    \code{UserServiceTest} & 27 & Alta con prefijo \code{usuario-}, validación/reservas, bloqueo contra enlaces públicos vigentes, cambio de nombre con período de gracia de 10 min, reversión y liberación por fecha/cron. \\
+    \code{AccountAndLoginTest} & 26 & Flujo completo de cuenta \code{/api/v1/me/**}, sesión de computadora de 30 min + extensión, login por QR (\code{PENDING/APPROVED/CONSUMED}), redirect y página \code{enlace-movido.html} y extensión autenticada. \\
+    \code{PersonalLinkServiceTest} & 25 & Creación en \code{/\{usuario\}/\{alias\}} (manual y automático mínimo \code{1, 2, ...}), renombrado de alias (\code{PATCH}), renovación, enlace movido en gracia (\code{D56}) y limpieza. \\
+    \code{UrlValidatorTest} & 23 & Partición de equivalencia y valores límite: \code{http/https}, puerto \code{65535/99999}, longitud \code{2048/2049}, aceptación de \code{localhost}/IPs privadas (\code{C1}). \\
+    \code{AliasGeneratorTest} & 11 & Codificación base 33 sin \code{i/l/o}, menor alias libre con huecos, salto de palabras reservadas (\code{D10}). \\
+    \code{WebClientStaticFilesTest} & 12 & Accesibilidad mínima, rutas relativas sin URLs fijas, regla CSS \code{[hidden]}, ruta \code{/coloquio} y descarga dinámica \code{/descargas/acortador-pp6.zip}. \\
+    \code{LoginRequestServiceTest} & 9 & Creación, descarte de código anterior, aprobación atómica ante concurrencia y consumo único. \\
+    \code{CorsTest} & 8 & Orígenes permitidos (\code{chrome-extension://*}, \code{moz-extension://*}) con credenciales solo en \code{/api/v1/me/**} y rechazo a orígenes web externos. \\
+    \code{BrowserExtensionFilesTest} & 8 & Manifest V3, permisos mínimos (\code{activeTab}), \code{host\_permissions}, no re-acortar enlaces propios y tamaños de íconos PNG 16..128 px. \\
+    \code{RedirectControllerTest} & 7 & Redirección \code{302} (nunca \code{301}), normalización a minúsculas y página \code{404} uniforme. \\
+    \code{QrServiceTest} / \code{ShortLinkTest} & 10 & Decodificación ZXing de QRs públicos/personales/login y bordes del intervalo semiabierto $[\text{createdAt}, \text{expiresAt})$. \\
+    \code{ApplicationTest} / \code{ShortLinkResponseTest} / \code{CsrfCookieTest} / \code{PersistenceAcrossRestartTest} & 11 & Bean \code{Clock}, redondeo \code{ceilDiv} en \code{secondsRemaining}, cookie \code{XSRF-TOKEN}, y persistencia real HSQLDB tras reinicio completo (\code{TC-35}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cobertura JaCoCo verificada:} el informe generado por JaCoCo 0.8.15 arroja una cobertura global del \textbf{94,0 \% de líneas} ($720/766$), \textbf{95,1 \% de instrucciones} ($3447/3623$), \textbf{89,2 \% de ramas} ($182/204$) y \textbf{100 \% de clases} ($50/50$). En el subconjunto exigido por la configuración de Gradle (\code{app.mappings} + \code{app.service}, mínimo bloqueante $70\%$), la cobertura alcanza el \textbf{95,3 \% de líneas} ($422/443$, con $96{,}4\%$ en \code{app.service} y $90{,}0\%$ en \code{app.mappings}).
+
+\subsection{Guía de despliegue y ejecución desde cero}
+
+\subsubsection*{Requisitos previos}
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Java 25 (JDK 25):} requerido en tiempo de ejecución; durante la compilación, si no existe en el sistema, el \emph{Gradle Toolchain} con Gradle Wrapper 9.8.1 (incluido en el repositorio) lo descarga automáticamente.
+  \item \textbf{Git} para clonar el repositorio, y \textbf{Chrome/Edge} o \textbf{Firefox} para instalar la extensión.
+  \item \textbf{Credenciales OAuth2 de Google (opcional en local, obligatorio para ingreso de usuarios):} crear un ID de cliente OAuth de tipo \emph{Aplicación web} en Google Cloud Console y registrar \code{\{APP\_BASE\_URL\}/login/oauth2/code/google} como URI de redireccionamiento autorizado.
+\end{itemize}
+
+\subsubsection*{Compilación, pruebas y ejecución en entorno local}
+\begin{lstlisting}[language=bash]
+git clone https://github.com/martincrespo77/PP6-TPGrupo2.git
+cd PP6-TPGrupo2
+
+# 1. Ejecutar toda la suite (237 tests) + verificación JaCoCo (>= 70 % en mappings + service)
+./gradlew check          # En Windows: .\gradlew.bat check
+
+# 2. Levantar en http://localhost:8080 (sin Google OAuth2; lo público funciona)
+./gradlew bootRun        # En Windows: .\gradlew.bat bootRun
+
+# 3. Con login Google habilitado en local:
+GOOGLE_CLIENT_ID="tu-client-id" GOOGLE_CLIENT_SECRET="tu-secret" ./gradlew bootRun
+
+# 4. Generar el JAR ejecutable (build/libs/shortener.jar) y el paquete de extensión
+./gradlew bootJar extensionZip
+\end{lstlisting}
+
+\subsubsection*{Variables de entorno y configuración de producción (\url{https://paradigmas6.agustingimenez.ar})}
+
+El archivo \code{src/main/resources/application.properties} define los valores por defecto locales; para desplegar en servidor Linux detrás de proxy HTTPS se utiliza un archivo de entorno (\code{/etc/pp6-shortener/shortener.env}, basado en \code{.env.example}):
+
+\begin{table}[H]
+  \centering
+  \caption{Variables de entorno de configuración en producción (sin secretos en el repositorio).}
+  \label{tab:env}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+    \toprule
+    \textbf{Variable} & \textbf{Valor en VPS / defecto} & \textbf{Propósito} \\
+    \midrule
+    \rpath{APP_BASE_URL} & \rpath{https://paradigmas6.agustingimenez.ar} & Dominio base para URLs cortas, QRs y redirect URI de Google (\code{I4}). \\
+    \rpath{GOOGLE_CLIENT_ID} / \rpath{SECRET} & Provistos en \rpath{shortener.env} & Credenciales OAuth2/OIDC (\code{openid, email}), excluidas de Git (\code{I5}). \\
+    \rpath{SERVER_FORWARD_HEADERS_STRATEGY} & \code{native} & Respeta \rpath{X-Forwarded-Proto/Host} de Nginx/Cloudflare (cookies \code{Secure}). \\
+    \rpath{HQL_CONSOLE_ENABLED} & \code{false} (local: \code{true}) & Desactiva \rpath{/jpql-console} en producción para evitar exposición de BD. \\
+    \rpath{SPRING_JPA_SHOW_SQL} & \code{false} (local: \code{true}) & Evita ruido de trazas SQL en logs de producción. \\
+    \rpath{APP_LOGIN_TTL} / \rpath{DESKTOP_TTL} / \rpath{WARNING} / \rpath{RENAME_GRACE} & \code{60s} / \code{30m} / \code{2m} / \code{10m} & Vigencia de QR de login, límite y aviso de sesión en PC y reserva al renombrar. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+En el VPS de producción, el servicio corre administrado por \code{systemd} (\code{pp6-shortener.service}) con \code{WorkingDirectory=/var/lib/pp6-shortener} (conservando la base HSQLDB \code{./data/shortener.*} entre reemplazos del JAR) ejecutando \code{/opt/jdk-25/bin/java -jar /opt/pp6-shortener/shortener.jar} en \code{127.0.0.1:8080}, detrás de Nginx con terminación TLS.
+
+\subsubsection*{Instalación de la extensión para Chrome/Edge y Firefox}
+Descargar \code{/descargas/acortador-pp6.zip} directamente desde la página principal (\code{ExtensionController} reescribe \code{config.js} con el \code{APP\_BASE\_URL} del servidor de origen):
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Chrome / Edge:} descomprimir el ZIP, abrir \code{chrome://extensions} (\code{edge://extensions}), activar \emph{Modo de desarrollador} y seleccionar \emph{Cargar descomprimida}.
+  \item \textbf{Firefox:} abrir \code{about:debugging\#/runtime/this-firefox}, elegir \emph{Cargar complemento temporal\dots} y seleccionar el archivo \code{.zip} (o \code{manifest.json}).
+\end{itemize}
+
+% ==================== SECCIÓN 6 ====================
+\section{Conclusiones}
+
+El desarrollo del sistema \code{PP6-TPGrupo2} asistido por herramientas de Inteligencia Artificial permitió entregar un producto completo en producción que cumple los requisitos de ambas etapas con alta calidad verificada ($237$ tests automatizados, $94{,}0\%$ de cobertura global y $95{,}3\%$ en entidades y servicios). A partir de la experiencia concreta del equipo, se extraen las siguientes reflexiones críticas:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=4pt]
+  \item \textbf{Principales ventajas obtenidas:} la combinación de IA con un documento de contexto estricto (\code{contexto.md}) aceleró significativamente la implementación de infraestructura compleja (flujo OAuth2/OIDC, ingreso por QR estilo WhatsApp Web, rotación de sesión, pruebas de concurrencia y diseño OpenAPI) y facilitó responder a cambios profundos de requerimientos entre etapas (\emph{volantazos} como el paso de alias aleatorios a mínimos reutilizables o la incorporación de namespaces personales) sin reescrituras traumáticas, gracias al encapsulamiento de cada responsabilidad en su clase dueña.
+  \item \textbf{Limitaciones y riesgos observados:} sin restricciones explícitas, los modelos tienden a introducir sobre-ingeniería (como la arquitectura hexagonal de 46 archivos inicial frente al estilo directo requerido por la cátedra), asumen detalles sutiles de librerías estándar o frameworks (\code{java.net.URI} con puertos $> 65535$, especificidad CSS sobre \code{[hidden]}, filtros CORS/CSRF en Spring Security 7) y pueden producir suites de tests con falsa sensación de seguridad cuando dependen de relojes fijos (caso \code{secondsRemaining: 3599}) o pierden cobertura de invariantes durante un refactor (mutación \code{I2}).
+  \item \textbf{Mejoras para un próximo proyecto:} en una futura iteración el equipo incorporaría desde el primer día: (1) pruebas E2E automatizadas en navegador real (Playwright) integradas en \code{./gradlew check} para capturar tempranamente problemas de CSS, CSRF y sesiones entre web y extensión; (2) ejecución multiplataforma de pruebas de mutación integrada al build de Gradle (por ejemplo mediante PIT o tarea Gradle en Linux/Windows, evitando depender de scripts PowerShell locales); y (3) un pipeline único de documentación que sincronice automáticamente contratos, métricas y diagramas tras cada cambio en \code{main}, eliminando desfases documentales entre ramas.
+\end{itemize}
+
+\end{document}

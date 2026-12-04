@@ -1,11 +1,13 @@
 # PP6-TPGrupo2 – Acortador de enlaces (Link Shortener)
 
-Trabajo Práctico Integrador – **Paradigmas de Programación VI** – Etapa 1
+Trabajo Práctico Integrador – **Paradigmas de Programación VI** – Etapas 1 y 2
 **Cátedra:** FIE – 5to Año – Ingeniería en Informática
 **Equipo:** Martín Crespo · Sofía Ramirez · Agustín Gimenez
 
 - Consigna: [`TP_PP6_v1.0.md`](TP_PP6_v1.0.md)
 - Especificación, decisiones de diseño y plan de pruebas: [`contexto.md`](contexto.md)
+- Informe técnico final: [`docs/informe/informe_pp6.pdf`](docs/informe/informe_pp6.pdf) (fuente LaTeX en [`docs/informe/informe_pp6.tex`](docs/informe/informe_pp6.tex))
+- Sistema desplegado en producción: https://paradigmas6.agustingimenez.ar
 - Cómo está hecho, clase por clase y con enlaces al código: https://paradigmas6.agustingimenez.ar/coloquio (con la app levantada, también en http://localhost:8080/coloquio)
 
 ## Qué hace
@@ -58,6 +60,7 @@ Stack: **Java 25**, Spring Boot 4.1.1, JPA/Hibernate sobre HSQLDB, Gradle 9.8.1.
 | Compilar y correr los tests | `.\gradlew.bat build` | `./gradlew build` |
 | Tests + cobertura mínima | `.\gradlew.bat check` | `./gradlew check` |
 | Generar el JAR | `.\gradlew.bat bootJar` | `./gradlew bootJar` |
+| Empaquetar la extensión | `.\gradlew.bat extensionZip` | `./gradlew extensionZip` |
 
 Con la aplicación levantada:
 
@@ -65,9 +68,9 @@ Con la aplicación levantada:
 - Documentación de la API (Swagger): http://localhost:8080/swagger-ui.html
 - Guía del código (diagrama de clases, recorridos y decisiones): http://localhost:8080/coloquio
 
-Los enlaces se guardan en HSQLDB en modo archivo (`./data/`, ignorado por git) y sobreviven a un reinicio.
+Los enlaces, usuarios y pedidos de ingreso se guardan en HSQLDB en modo archivo (`./data/`, ignorado por git) y sobreviven a un reinicio.
 
-`check` falla si la cobertura de líneas de `app.mappings` + `app.service` baja del 70 %. El reporte queda en `build/reports/jacoco/test/html/index.html`.
+`check` ejecuta los **237 tests** (unitarios y de integración) y falla si la cobertura de líneas de `app.mappings` + `app.service` baja del 70 % (cobertura verificada: **95,3 %** en `app.mappings` + `app.service`, **94,0 %** global). El reporte queda en `build/reports/jacoco/test/html/index.html`.
 
 El JAR queda en `build/libs/shortener.jar` y necesita Java 25 para ejecutarse. Toda la configuración está en `src/main/resources/application.properties`. Para correr en otra máquina solo cambia el dominio con el que se arman los enlaces, con una variable de entorno (ver `.env.example`):
 
@@ -115,6 +118,12 @@ Con la aplicación levantada, la página web ofrece el `.zip` en **Descargar la 
 .\gradlew.bat extensionZip
 ```
 
+En Linux / macOS:
+
+```bash
+./gradlew extensionZip
+```
+
 Los íconos (`browser-extension/icons/`, 16 a 128 px) se regeneran con `scripts\generate-extension-icons.ps1`.
 
 ## Estructura del código
@@ -123,17 +132,19 @@ Sigue la estructura del proyecto de referencia de la cátedra (`contexto.md` §8
 
 ```text
 src/main/java/app
-├── Application.java   arranque, reloj, CORS para la extensión, tarea programada
-├── SecurityConfig.java  sesión, login con Google y CSRF
-├── controller/        endpoints REST, redirección y páginas
-├── dto/               entrada y salida JSON
-├── service/           reglas de negocio y consultas JPQL
-├── mappings/          entidades JPA (ShortLink, AppUser, PersonalLink, LoginRequest)
-└── exception/         errores de negocio y su respuesta HTTP
+├── Application.java     arranque, reloj UTC, CORS para la extensión, tarea programada
+├── SecurityConfig.java  sesión, login con Google (OAuth2/OIDC), CSRF y filtros de sesión
+├── DesktopSession.java  sesión de computadora (límite 30 min, aviso 2 min antes, extensión)
+├── controller/          endpoints REST, redirección, páginas, guía /coloquio y zip de extensión
+├── dto/                 entrada y salida JSON (Java records)
+├── service/             reglas de negocio, generación de alias/QR, validación y consultas JPQL
+├── mappings/            entidades JPA (ShortLink, AppUser, PersonalLink, LoginRequest)
+└── exception/           errores de negocio y ProblemDetail RFC 7807
 
-src/main/resources/static/   página web (HTML, CSS y JS sin framework)
-src/test/java/app/           tests unitarios y de integración
-browser-extension/           extensión para Chrome y Firefox
+src/main/resources/static/   página web, cuenta, ingreso por QR y guía /coloquio (HTML/CSS/JS)
+src/test/java/app/           237 tests unitarios y de integración
+browser-extension/           extensión Manifest V3 para Chrome y Firefox
+docs/informe/                informe técnico final (.tex, .pdf y capturas)
 ```
 
 Las flechas van de quien usa a quien es usado. La versión interactiva, con la explicación de cada clase y botones al código, está en `/coloquio`.
@@ -141,39 +152,105 @@ Las flechas van de quien usa a quien es usado. La versión interactiva, con la e
 ```mermaid
 classDiagram
     direction TB
+    class SecurityConfig {
+        <<Configuration>>
+        +securityFilterChain()
+    }
+    class DesktopSession {
+        <<Component>>
+        +start(session)
+        +extend(session)
+        +isMobile(request) boolean
+    }
     class LinkController {
         <<RestController>>
-        +shorten(ShortenRequest) 201
+        +shorten(ShortenRequest) 201 o 200
         +qr(alias, size, download) PNG
+    }
+    class AccountController {
+        <<RestController>>
+        +me() AccountResponse
+        +chooseUsername() AccountResponse
+        +createLink() 201 o 200
+        +changeAlias() ShortLinkResponse
+        +session() / extendSession()
+    }
+    class UserLinkController {
+        <<RestController>>
+        +qr(username, alias, size, download) PNG
+    }
+    class LoginRequestController {
+        <<RestController>>
+        +create() / status() / qr()
+        +approve(code) 204
     }
     class RedirectController {
         <<Controller>>
-        +redirect(alias) 302 o 404
+        +redirect(name) 200 o 302 o 404
+        +redirectPersonal(user, alias) 302 o 200 o 404
+    }
+    class PageController {
+        <<Controller>>
+        +confirmLogin() forward
     }
     class ExtensionController {
         <<Controller>>
         +download() zip
     }
+    class ColoquioController {
+        <<Controller>>
+        +coloquio() forward
+    }
+    class CurrentUser {
+        <<Component>>
+        +of(Authentication) AppUser
+    }
     class GlobalExceptionHandler {
         <<RestControllerAdvice>>
-        400 · 404 · 503 ProblemDetail
+        400 · 401 · 404 · 409 · 503 ProblemDetail
     }
     class LinkService {
         <<Service>>
         -EntityManager em
         -Clock clock
         +shorten(url) ShortLinkResponse
+        +renew(url) Optional
         +resolve(alias) Optional~String~
         +findLive(alias) Optional~ShortLink~
+        +purgeExpired() int
+    }
+    class PersonalLinkService {
+        <<Service>>
+        +create(sub, url, alias) ShortLinkResponse
+        +rename(sub, oldAlias, newAlias) ShortLinkResponse
+        +renew(sub, url) Optional
+        +resolve(user, alias) Optional~String~
+        +findMoved(prevUser, alias) Optional
+        +purgeExpired() int
+    }
+    class UserService {
+        <<Service>>
+        +registerIfNew(sub, email) AppUser
+        +chooseUsername(sub, name) AppUser
+        +namesInUse(now) Set~String~
+        +purgeExpiredReservations() int
+    }
+    class LoginRequestService {
+        <<Service>>
+        +create() / discard(code)
+        +approve(code, sub)
+        +poll(code) Poll
         +purgeExpired() int
     }
     class QrService {
         <<Service>>
         +qrFor(alias, size) byte[]
+        +qrForPersonal(user, alias, size) byte[]
+        +qrForLogin(code) byte[]
     }
     class AliasGenerator {
         <<Component>>
-        +generate() String
+        +generate(taken) String
     }
     class UrlValidator {
         <<Component>>
@@ -187,16 +264,64 @@ classDiagram
         -Instant expiresAt
         +isExpired(now) boolean
     }
-    class ShortLinkResponse {
-        <<record>>
+    class AppUser {
+        <<Entity>>
+        -Long id
+        -String googleSubject
+        -String username
+        -boolean usernameChosen
+        -String previousUsername
+        -Instant previousUsernameReleasedAt
     }
-    GlobalExceptionHandler ..> LinkController : atiende sus errores
+    class PersonalLink {
+        <<Entity>>
+        -Long id
+        -AppUser owner
+        -String alias
+        -String originalUrl
+        -Instant expiresAt
+    }
+    class LoginRequest {
+        <<Entity>>
+        -String code
+        -Status status
+        -AppUser user
+        -Instant expiresAt
+    }
+    SecurityConfig --> DesktopSession
+    GlobalExceptionHandler ..> LinkController
+    GlobalExceptionHandler ..> AccountController
+    GlobalExceptionHandler ..> UserLinkController
+    GlobalExceptionHandler ..> LoginRequestController
     LinkController --> LinkService
     LinkController --> QrService
+    AccountController --> UserService
+    AccountController --> PersonalLinkService
+    AccountController --> CurrentUser
+    AccountController --> DesktopSession
+    UserLinkController --> QrService
+    LoginRequestController --> LoginRequestService
+    LoginRequestController --> QrService
+    LoginRequestController --> CurrentUser
+    LoginRequestController --> DesktopSession
     RedirectController --> LinkService
+    RedirectController --> PersonalLinkService
+    RedirectController --> UserService
+    CurrentUser --> UserService
     QrService --> LinkService
+    QrService --> PersonalLinkService
+    QrService --> LoginRequestService
     LinkService --> UrlValidator
     LinkService --> AliasGenerator
-    LinkService --> ShortLink : JPA
-    LinkService --> ShortLinkResponse
+    LinkService --> UserService
+    LinkService --> ShortLink
+    PersonalLinkService --> UrlValidator
+    PersonalLinkService --> AliasGenerator
+    PersonalLinkService --> UserService
+    PersonalLinkService --> PersonalLink
+    UserService --> AppUser
+    LoginRequestService --> UserService
+    LoginRequestService --> LoginRequest
+    PersonalLink --> AppUser
+    LoginRequest --> AppUser
 ```

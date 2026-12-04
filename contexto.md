@@ -1,10 +1,10 @@
-# Contexto del Proyecto – Link Shortener (TP PP6, Etapa 1)
+# Contexto del Proyecto – Link Shortener (TP PP6, Etapas 1 y 2)
 
 **Proyecto:** Servicio de Acortamiento y Gestión de Enlaces (*Link Shortener*)
 **Cátedra:** Paradigmas de Programación VI – 5to Año – Ingeniería en Informática (FIE)
 **Equipo:** Martín Crespo (`dev/martin`) · Sofía Ramirez (`dev/sofia`) · Agustín Gimenez (`dev/agustin`)
 **Repositorio:** https://github.com/martincrespo77/PP6-TPGrupo2
-**Versión del documento:** v0.6 – Etapa 2: cambio de nombre con período de gracia, sesiones de computadora y extensión con cuenta (26/10/2026). Versiones anteriores: v0.5 – Etapa 2: usuarios con espacio de nombres e ingreso por QR; v0.4 – Etapa 2: alias mínimos y extensión automática; v0.3 – entrega de la Etapa 1 (12/10/2026); v0.2 – estructura alineada al proyecto de referencia del profesor (11/10/2026); v0.1 – consolidación inicial (07/10/2026)
+**Versión del documento:** v0.7 – Consolidación técnica de las Etapas 1 y 2 en arquitectura, modelo, contrato REST, entornos y QA (03/12/2026). Versiones anteriores: v0.6 – Etapa 2: cambio de nombre con período de gracia, sesiones de computadora y extensión con cuenta (26/10/2026); v0.5 – Etapa 2: usuarios con espacio de nombres e ingreso por QR; v0.4 – Etapa 2: alias mínimos y extensión automática; v0.3 – entrega de la Etapa 1 (12/10/2026); v0.2 – estructura alineada al proyecto de referencia del profesor (11/10/2026); v0.1 – consolidación inicial (07/10/2026)
 
 > **Qué es este documento.** Es la **base única de contexto** del proyecto. Consolida la consigna (`TP_PP6_v1.0.md`), la minuta con las respuestas del cliente y las tres propuestas individuales (`ANALISIS_Y_ESPECIFICACION_ETAPA_1.md` de Martín, `propuesta-etapa1_agus.md` de Agustín y `propuesta-etapa1_sofia.md` de Sofía). Lo leen los integrantes y **cualquier asistente de IA** antes de trabajar. Si algo no está acá, no está decidido.
 
@@ -323,22 +323,26 @@ Una **invariante** es una regla cuyo incumplimiento es un incidente, no un bug m
 ### 8.1. Vista general
 
 ```text
-[Página web]   [Extensión Chrome/Firefox]
-       \               /
-        \   HTTP/JSON /
-         v           v
-  ┌───────────── Backend Spring Boot ──────────────┐
-  │ controller : endpoints REST + redirección      │
-  │ dto        : entrada y salida JSON             │
-  │ service    : reglas de negocio + JPQL          │
-  │ mappings   : entidad JPA                       │
-  │ exception  : errores de negocio → HTTP         │
-  └───────────────────────┬────────────────────────┘
-                          v
-                HSQLDB modo archivo (JPA/Hibernate)
+[Página web / Cuenta / Login QR]   [Extensión Chrome/Firefox]   [Celular (OAuth2 Google / /l/{código})]
+                \                                |                                /
+                 \                         HTTP/JSON + Cookies                   /
+                  v                              v                              v
+         ┌───────────────────── Reverse Proxy HTTPS (Nginx + Cloudflare) ─────────────────────┐
+         └─────────────────────────────────────────┬──────────────────────────────────────────┘
+                                                   v
+         ┌───────────────────────────── Backend Spring Boot ──────────────────────────────────┐
+         │ Seguridad  : DesktopSessionFilter, SecurityConfig (OAuth2/OIDC, CSRF, CORS)       │
+         │ controller : endpoints REST, redirección, páginas, /coloquio y zip de extensión    │
+         │ dto        : entrada y salida JSON (Java records)                                  │
+         │ service    : reglas de negocio, Clock UTC, ZXing, @Scheduled + JPQL                │
+         │ mappings   : entidades JPA (ShortLink, AppUser, PersonalLink, LoginRequest)        │
+         │ exception  : errores de negocio → ProblemDetail RFC 7807                           │
+         └─────────────────────────────────────────┬──────────────────────────────────────────┘
+                                                   v
+                               HSQLDB modo archivo (JPA/Hibernate)
 ```
 
-**Regla de dependencias:** `controller → service → mappings`. El controller no tiene reglas de negocio, consultas ni transacciones; el service no conoce HTTP. Los `dto` son lo único que entra y sale por la API (D28).
+**Regla de dependencias:** `controller → service → mappings`. El controller no tiene reglas de negocio, consultas ni transacciones; el service no conoce HTTP (salvo `DesktopSession`, que administra la expiración en `HttpSession`). Los `dto` son lo único que entra y sale por la API (D28).
 
 ### 8.2. Paquetes
 
@@ -346,21 +350,44 @@ Paquete raíz: `app`, como el proyecto de referencia del profesor (D47).
 
 ```text
 app
-├── Application.java   main, bean Clock (UTC, milisegundos), CORS de /api/** (D45), @EnableScheduling
-├── mappings/          ShortLink (@Entity)
-├── dto/               ShortenRequest, ShortLinkResponse
-├── controller/        LinkController (POST /api/v1/links y GET .../qr), RedirectController (GET /{alias})
+├── Application.java          main, bean Clock (UTC, ms), CORS /api/v1/me/** y /api/**, @EnableScheduling
+├── SecurityConfig.java       OAuth2/OIDC Google, 401/redirect, CSRF cookie XSRF-TOKEN y DesktopSessionFilter
+├── DesktopSession.java       sesión acotada para escritorio (D59) y detección de User-Agent móvil
+├── mappings/
+│   ├── ShortLink.java        enlace público (alias PK)
+│   ├── AppUser.java          usuario OAuth2, nombre elegido y nombre anterior reservado
+│   ├── PersonalLink.java     enlace personal /{usuario}/{alias} con FK a AppUser
+│   └── LoginRequest.java     pedido de ingreso por QR (code PK, PENDING/APPROVED/CONSUMED)
+├── dto/
+│   ├── ShortenRequest, ShortLinkResponse, AccountResponse, ChooseUsernameRequest
+│   └── PersonalLinkRequest, ChangeAliasRequest, LoginStatusResponse, SessionResponse
+├── controller/
+│   ├── LinkController        POST /api/v1/links y GET /api/v1/links/{alias}/qr
+│   ├── RedirectController    GET /{nombre} (cuenta, redirect 302 o alias público) y GET /{usuario}/{alias}
+│   ├── AccountController     /api/v1/me/** (cuenta, username, enlaces personales, sesión)
+│   ├── UserLinkController    GET /api/v1/users/{usuario}/links/{alias}/qr
+│   ├── LoginRequestController /api/v1/login-requests/** (flujo QR de computadora)
+│   ├── PageController        GET /l/{código} → forward a confirmar-ingreso.html
+│   ├── ExtensionController   GET /descargas/acortador-pp6.zip (reescribe config.js con app.base-url)
+│   ├── ColoquioController    GET /coloquio → forward a coloquio.html
+│   └── CurrentUser           resuelve o registra AppUser desde OidcUser / sub
 ├── service/
-│   ├── LinkService    acortar, resolver y borrar vencidos; EntityManager + JPQL
-│   ├── QrService      QR de un enlace vigente (ZXing)
-│   ├── UrlValidator   reglas de la URL destino
-│   └── AliasGenerator menor alias libre (secuencial), saltea palabras reservadas
-└── exception/         InvalidUrlException, InvalidQrSizeException, LinkNotFoundException,
-                       AliasUnavailableException, GlobalExceptionHandler (ProblemDetail RFC 7807)
+│   ├── LinkService           enlaces públicos (TransactionTemplate por intento, renovación, limpieza)
+│   ├── PersonalLinkService   enlaces personales, renombrado de alias y detección de enlaces movidos (D56)
+│   ├── UserService           alta, elección/cambio de nombre, período de gracia de 10 min y limpieza
+│   ├── LoginRequestService   alta, descarte, aprobación atómica, consumo único y limpieza
+│   ├── QrService             PNG ZXing para enlaces públicos, personales y login
+│   ├── UrlValidator          reglas de la URL destino
+│   └── AliasGenerator        menor alias libre en base 33 sin i/l/o, salteando reservadas
+└── exception/                12 excepciones de negocio + GlobalExceptionHandler (ProblemDetail RFC 7807)
 
-src/main/resources/static/   index.html, app.js, styles.css, enlace-no-disponible.html
-browser-extension/           manifest.json, popup.html, popup.js, popup.css, config.js
-scripts/                     package-extension.ps1 (arma el .zip de la extensión)
+src/main/resources/static/    index.html, app.js, cuenta.html, cuenta.js, login.html, login.js,
+                              confirmar-ingreso.html/.js, enlace-movido.html/.js,
+                              enlace-no-disponible.html, coloquio.html, result-card.js,
+                              session.js, session-timer.js, styles.css, fondo.webp
+browser-extension/            manifest.json (v1.2.0), popup.html, popup.js, popup.css, config.js, icons/
+scripts/                      deploy.ps1, mutation-test.ps1, package-extension.ps1, generate-extension-icons.ps1
+build.gradle                  tarea extensionZip (inyecta browser-extension en classpath:/extension/)
 ```
 
 > **Nota sobre `LinkService.shorten`:** no usa `@Transactional` sino `TransactionTemplate`, porque cada intento de alias necesita su propia transacción: después de una violación de la PK la sesión de Hibernate queda inutilizable (I2). El borrado de vencidos sí usa `@Transactional`.
@@ -419,25 +446,54 @@ sequenceDiagram
 
 ## 9. Modelo de dominio y ciclo de vida del enlace
 
-### 9.1. Entidad `ShortLink` (tabla `short_link`)
+### 9.1. Entidades JPA (Etapas 1 y 2)
 
-| Campo | Tipo | Nota |
-|---|---|---|
-| `alias` | String(16) | **Clave primaria**. La base garantiza la unicidad (I2) |
-| `originalUrl` | String(2048) | URL destino, guardada tal cual |
-| `createdAt` | Instant | Alta (UTC), tomada del `Clock` |
-| `expiresAt` | Instant | `createdAt + TTL` (`app.link.ttl`), calculado en `LinkService`. **Indexado** para el cron |
-
-**Método de la entidad:** `isExpired(Instant now)` devuelve `!now.isBefore(expiresAt)`. La regla "¿está vencido?" vive en la entidad, no en el controller.
+1. **`ShortLink` (tabla `short_link`):** enlaces públicos.
+   - `alias` (`VARCHAR(16)` PK), `original_url` (`VARCHAR(2048)`), `created_at` (`TIMESTAMP`), `expires_at` (`TIMESTAMP`, indexado en `idx_short_link_expires_at`).
+   - Método `isExpired(Instant now)` → `!now.isBefore(expiresAt)`.
+2. **`AppUser` (tabla `app_user`):** usuarios autenticados con Google.
+   - `id` (`BIGINT IDENTITY` PK), `google_subject` (`VARCHAR(255)` UNIQUE), `email` (`VARCHAR(320)`), `username` (`VARCHAR(20)` UNIQUE), `username_chosen` (`BOOLEAN`), `previous_username` (`VARCHAR(20)` UNIQUE nullable), `previous_username_released_at` (`TIMESTAMP` nullable), `created_at` (`TIMESTAMP`).
+3. **`PersonalLink` (tabla `personal_link`):** enlaces en el espacio `/{usuario}/{alias}`.
+   - `id` (`BIGINT IDENTITY` PK), `owner_id` (`FK -> app_user.id`, `FetchType.LAZY`), `alias` (`VARCHAR(32)`), `original_url` (`VARCHAR(2048)`), `created_at` (`TIMESTAMP`), `expires_at` (`TIMESTAMP`, indexado en `idx_personal_link_expires_at`).
+   - Restricción única compuesta `uk_personal_link_owner_alias(owner_id, alias)`.
+4. **`LoginRequest` (tabla `login_request`):** pedidos de ingreso por QR de computadora.
+   - `code` (`VARCHAR(43)` PK, 32 bytes Base64URL), `created_at`, `expires_at` (`idx_login_request_expires_at`), `status` (`PENDING | APPROVED | CONSUMED`), `user_id` (`FK nullable -> app_user.id`).
 
 ```mermaid
 erDiagram
     SHORT_LINK {
         varchar(16) alias PK
-        varchar(2048) original_url "URL destino"
-        timestamp created_at "Alta (UTC)"
-        timestamp expires_at "created_at + 60 min (UTC), indexado"
+        varchar(2048) original_url
+        timestamp created_at
+        timestamp expires_at "indexado"
     }
+    APP_USER {
+        bigint id PK "IDENTITY"
+        varchar(255) google_subject UK
+        varchar(320) email
+        varchar(20) username UK
+        boolean username_chosen
+        varchar(20) previous_username UK
+        timestamp previous_username_released_at
+        timestamp created_at
+    }
+    PERSONAL_LINK {
+        bigint id PK "IDENTITY"
+        bigint owner_id FK "UK con alias"
+        varchar(32) alias "UK con owner_id"
+        varchar(2048) original_url
+        timestamp created_at
+        timestamp expires_at "indexado"
+    }
+    LOGIN_REQUEST {
+        varchar(43) code PK
+        timestamp created_at
+        timestamp expires_at "indexado"
+        varchar(16) status "PENDING|APPROVED|CONSUMED"
+        bigint user_id FK "nullable"
+    }
+    APP_USER ||--o{ PERSONAL_LINK : posee
+    APP_USER o|--o{ LOGIN_REQUEST : aprueba
 ```
 
 ### 9.2. Ciclo de vida
@@ -508,6 +564,22 @@ Se documenta con **springdoc-openapi / Swagger UI**. Fechas en **UTC, ISO-8601**
 - `download=true` agrega `Content-Disposition: attachment; filename="{alias}.png"` (D22).
 - `404` si el alias no existe o venció.
 
+### 10.4. Endpoints agregados en Etapa 2 y utilidades
+
+| Método y ruta | Qué hace | Respuestas |
+|---|---|---|
+| `GET /api/v1/me` | Perfil de la cuenta (da de alta en el primer ingreso) | `200` · `401` |
+| `PUT /api/v1/me/username` | Elige o cambia nombre de usuario (reserva 10 min) | `200` · `400` · `401` · `409` |
+| `POST /api/v1/me/links` | Crea enlace personal `/{usuario}/{alias}` (o renueva con `reuseExisting`) | `201` · `200` · `400` · `401` · `409` |
+| `PATCH /api/v1/me/links/{alias}` | Cambia alias de un enlace personal vigente | `200` · `400` · `401` · `404` · `409` |
+| `GET /api/v1/me/session` / `POST /.../extend` | Consulta o extiende la sesión de computadora (`30m`) | `200` · `401` |
+| `GET /api/v1/users/{usuario}/links/{alias}/qr` | PNG del QR de un enlace personal vigente | `200 image/png` · `400` · `404` |
+| `POST /api/v1/login-requests` / `GET /current` / `/current/qr` | Flujo de login por QR en computadora | `201` / `200` / `404` |
+| `POST /api/v1/login-requests/{code}/approve` | Celular autenticado aprueba el QR | `204` · `401` · `404` |
+| `POST /api/v1/logout` | Cierra la sesión (`X-XSRF-TOKEN`) | `204` |
+| `GET /{usuario}` y `GET /{usuario}/{alias}` | Página de cuenta / redirect `302` a nuevo nombre / `302` o aviso `enlace-movido.html` o `404` | `200` · `302` · `404` |
+| `GET /l/{code}`, `/coloquio`, `/descargas/acortador-pp6.zip` | Confirmación móvil de QR, guía interactiva y extensión preconfigurada | `200` (`401` → Google en `/l/*`) |
+
 ---
 
 ## 11. Clientes: web y extensión
@@ -552,31 +624,39 @@ Se documenta con **springdoc-openapi / Swagger UI**. Fechas en **UTC, ISO-8601**
 |---|---|---|
 | `app.base-url` | `http://localhost:8080` (en el VPS, `APP_BASE_URL`) | D23, D34 |
 | `app.link.ttl` | `60m` | D1 |
-| `app.alias.alphabet` | `0123456789abcdefghjkmnpqrstuvwxyz` (33 caracteres; el primero hace de cero). `app.alias.length` se eliminó en la v0.4 | D8 |
-| `app.alias.reserved` | `api,admin,static,assets,error,expired,health,actuator,swagger,favicon.ico,index` | D10 |
+| `app.alias.alphabet` | `0123456789abcdefghjkmnpqrstuvwxyz` (33 caracteres; el primero hace de cero) | D8 |
+| `app.alias.reserved` | `api,admin,static,assets,error,expired,health,actuator,swagger,favicon.ico,index,login,logout,coloquio,descargas` | D10 |
 | `app.alias.max-attempts` | `10` | D11 |
-| `app.cleanup.cron` | diario (por ejemplo `0 0 3 * * *`) | D5 |
-| `spring.datasource.url` | `jdbc:hsqldb:file:./data/shortener` | D29 |
+| `app.user.reserved` | rutas del sistema, Spring, OAuth2 y `jpql-console` | D49 |
+| `app.user.rename-grace` | `${APP_USER_RENAME_GRACE:10m}` | D55 |
+| `app.login.ttl` | `${APP_LOGIN_TTL:60s}` | D58 |
+| `app.session.desktop-ttl` | `${APP_SESSION_DESKTOP_TTL:30m}` | D59 |
+| `app.session.warning` | `${APP_SESSION_WARNING:2m}` | D59 |
+| `spring.security.oauth2.client.registration.google.*` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `openid,email`, redirect `${app.base-url}/login/oauth2/code/{registrationId}` | D50, I5 |
+| `server.servlet.session.cookie.same-site` | `lax` | D52, D60 |
+| `app.cleanup.cron` | `0 0 3 * * *` | D5 |
+| `spring.datasource.url` | `jdbc:hsqldb:file:./data/shortener;shutdown=true` | D29 |
 | `spring.jpa.hibernate.ddl-auto` | `update` | D35 |
-| `spring.jpa.show-sql` | `true` en local | [A][S] |
+| `spring.jpa.open-in-view` | `false` | D31 |
+| `spring.jpa.show-sql` | `true` en local (`false` en VPS) | [A][S] |
+| `hql-console.enabled` | `${HQL_CONSOLE_ENABLED:true}` (`false` en VPS) | D37, D53 |
 
 ---
 
 ## 13. Entornos y despliegue
 
-| | Local (Etapa 1) | VPS (futuro) |
+| | Local | VPS (Producción actual, Etapa 2) |
 |---|---|---|
-| URL | `http://localhost:8080` | `http://{ip_o_dominio}` (E3) |
-| Configuración | `application.properties` | Mismo archivo; `APP_BASE_URL` por variable de entorno |
-| Base | HSQLDB modo archivo `./data/shortener` | Igual, en un directorio que sobreviva a los redeploys |
-| HTTPS | No | No (C14) |
-| Datos | Descartables | No se pierden entre deploys |
-| Empaquetado | `gradlew bootJar` (JAR único) | Igual; `Dockerfile` opcional |
+| URL | `http://localhost:8080` | `https://paradigmas6.agustingimenez.ar` |
+| Configuración | `application.properties` | Mismo archivo + `/etc/pp6-shortener/shortener.env` |
+| Reverse proxy / HTTPS | No | Nginx con TLS detrás de Cloudflare (`SERVER_FORWARD_HEADERS_STRATEGY=native`) |
+| Base | HSQLDB modo archivo `./data/shortener` | `/var/lib/pp6-shortener/data/shortener.*` (sobreviendo a redeploys) |
+| Servicio | `./gradlew bootRun` | `systemd` (`pp6-shortener.service`, `java -jar /opt/pp6-shortener/shortener.jar`) |
+| Consola JPQL | Habilitada (`true`) | Deshabilitada (`HQL_CONSOLE_ENABLED=false`) |
 
-- Pasar de local al VPS **no toca código**: solo `app.base-url` y la constante de la extensión.
+- Pasar de local al VPS **no toca código**: solo variables de entorno (`APP_BASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SERVER_FORWARD_HEADERS_STRATEGY=native`, `HQL_CONSOLE_ENABLED=false`) y descargar el `.zip` de la extensión desde `/descargas/acortador-pp6.zip` (ya sale preconfigurada).
 - El cron requiere `@EnableScheduling`.
-- Si en el futuro hay un proxy delante, se agrega `server.forward-headers-strategy=framework`; igual la `shortUrl` no depende del proxy (I4).
-- El **despliegue en el VPS queda fuera de la Etapa 1** (C12). Si se hace, conviene hacerlo apenas funcione la redirección, para detectar temprano los problemas de infraestructura [A].
+- El informe técnico final de las Etapas 1 y 2 se encuentra en `docs/informe/informe_pp6.pdf` (fuente `.tex` en `docs/informe/informe_pp6.tex`).
 
 ---
 
@@ -662,7 +742,7 @@ Los archivos de los ADR no forman parte de la entrega de la Etapa 1: las decisio
 | Mutaciones | A mano, en cada paso que toque una invariante | Tests que pasan sin poder fallar |
 | Verificación real | `curl -I`, consulta a la base, QR escaneado con un celular | Lo que ningún test modela |
 
-**Cobertura:** JaCoCo, objetivo ≥ 70 % en `app.mappings` + `app.service` (R13). **No reemplaza** a las mutaciones: un test que no puede fallar suma cobertura y no protege nada.
+**Cobertura:** JaCoCo (`0.8.15`), objetivo ≥ 70 % en `app.mappings` + `app.service` (R13). En la suite final de Etapas 1 y 2 (`./gradlew check`) corren **237 tests** (0 fallos) con una cobertura de líneas verificada de **95,3 %** en `app.mappings` + `app.service` (`422/443`) y **94,0 %** global (`720/766`). **No reemplaza** a las mutaciones: un test que no puede fallar suma cobertura y no protege nada.
 
 ### 15.2. Matriz de casos de prueba (partición de equivalencia + valores límite)
 
