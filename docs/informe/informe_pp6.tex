@@ -167,7 +167,7 @@
 % ==================== SECCIÓN 1 ====================
 \section{Descripción Funcional}
 
-\subsection{Propósito del sistema y alcance}
+\subsection{Propósito del sistema}
 
 El sistema desarrollado es un \textbf{servicio de acortamiento y gestión temporal de enlaces web con código QR} desplegado en \url{https://paradigmas6.agustingimenez.ar}. Resuelve la necesidad de transformar direcciones web extensas o difíciles de dictar/escanear en enlaces cortos memorizables acompañados de un código QR descargable en formato PNG, garantizando una vigencia acotada e invariante de \textbf{60 minutos} desde su creación o renovación.
 
@@ -380,9 +380,12 @@ La Figura~\ref{fig:arquitectura} ilustra la interacción completa entre los clie
 % ==================== SECCIÓN 3 ====================
 \section{Descripción de Diseño}
 
-\subsection{Modelo de datos y mapeo objeto-relacional}
+\subsection{Modelo de datos}
 
-El esquema relacional consta de cuatro entidades JPA ubicadas en \code{app.mappings}, con nombres y restricciones verificadas directamente sobre el motor HSQLDB en producción. La Figura~\ref{fig:der} presenta el Diagrama Entidad-Relación completo.
+El esquema relacional consta de cuatro entidades JPA ubicadas en \code{app.mappings}, con nombres y restricciones verificadas directamente sobre el motor HSQLDB en producción.
+
+\subsubsection*{Diagrama Entidad-Relación (DER)}
+La Figura~\ref{fig:der} presenta el Diagrama Entidad-Relación completo del sistema.
 
 \begin{figure}[H]
   \centering
@@ -468,7 +471,8 @@ El esquema relacional consta de cuatro entidades JPA ubicadas en \code{app.mappi
   \label{fig:der}
 \end{figure}
 
-Las decisiones de mapeo objeto-relacional y restricciones principales son:
+\subsubsection*{Mapeo objeto-relacional (entidades, relaciones y restricciones)}
+Las decisiones de mapeo objeto-relacional y las restricciones principales son:
 
 \begin{itemize}[leftmargin=1.4em,itemsep=3pt]
   \item \textbf{\code{ShortLink} (\code{short\_link}):} usa \code{alias} (\code{VARCHAR(16)}) como clave primaria natural sin clave sustituta. De esta manera, la propia base de datos impide duplicados ante concurrencia (\code{I2}) cuando se persiste mediante \code{EntityManager.persist} (nunca \code{merge}, evitando sobrescrituras silenciosas). La regla de caducidad vive en \code{isExpired(Instant now)} evaluando \code{!now.isBefore(expiresAt)} (intervalo semiabierto $[\text{createdAt}, \text{expiresAt})$). El índice \code{idx\_short\_link\_expires\_at} acelera tanto el cálculo de alias libres (\code{expiresAt > :now}) como el borrado por cron (\code{expiresAt <= :now}).
@@ -477,7 +481,7 @@ Las decisiones de mapeo objeto-relacional y restricciones principales son:
   \item \textbf{\code{LoginRequest} (\code{login\_request}):} su clave primaria es el secreto criptográfico \code{code} (\code{VARCHAR(43)}, resultado de codificar 32 bytes de \code{SecureRandom} en Base64URL sin padding). Modela la máquina de estados \code{Status} (\code{PENDING}, \code{APPROVED}, \code{CONSUMED}) persistida con \code{EnumType.STRING}. La asociación opcional \code{user\_id} (\code{FetchType.LAZY}) permanece \code{NULL} hasta que un teléfono autenticado ejecuta la transición atómica \code{PENDING -> APPROVED}.
 \end{itemize}
 
-\subsection{Diseño de la API REST y rutas web}
+\subsection{Diseño de la API REST}
 
 Todos los endpoints REST se versionan bajo \code{/api/v1} (\code{D25}), expresan timestamps en UTC ISO-8601, devuelven DTOs inmutables y reportan errores uniformes en formato \textbf{ProblemDetail (RFC 7807)} con \code{Content-Type: application/problem+json}. Las operaciones autenticadas de navegador utilizan cookie de sesión \code{SameSite=Lax} y protección CSRF vía cookie \code{XSRF-TOKEN} retornada en cabecera \code{X-XSRF-TOKEN}, exceptuando únicamente \code{POST /api/v1/links} y las peticiones \code{POST /api/v1/me/links} cuyo encabezado \code{Origin} corresponda a \code{chrome-extension://} o \code{moz-extension://} (\code{D60}).
 
@@ -578,7 +582,7 @@ Todos los endpoints REST se versionan bajo \code{/api/v1} (\code{D25}), expresan
 
 \subsection{Estructura de componentes}
 
-El paquete raíz \code{app} organiza todas las clases según el rol que desempeñan en la arquitectura en capas (Tabla~\ref{tab:componentes}).
+El paquete raíz \code{app} organiza todas las clases según el rol que desempeñan en la arquitectura en capas (Tabla~\ref{tab:componentes}). Por decisión explícita del equipo (\code{ADR-0007} / \code{D47}), \textbf{no existen interfaces \code{Repository}}: la persistencia se realiza con \code{EntityManager} y JPQL dentro de los servicios, alineado al proyecto de referencia de la cátedra.
 
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.65cm}>{\raggedright\arraybackslash}p{3.95cm}p{9.1cm}@{}}
   \caption{Organización de paquetes y responsabilidades de las clases clave en \code{src/main/java/app}.}
@@ -635,7 +639,7 @@ Para evitar la pérdida de coherencia arquitectónica y las suposiciones arbitra
   \item \textbf{Prompt de revisión independiente en modo ``solo reporte'':} la verificación de cada paso se ejecutaba en una sesión limpia instruida para no editar código y reportar únicamente desviaciones respecto de \code{contexto.md}, invariantes sin mutación o criterios sin test.
 \end{itemize}
 
-\subsection{Problemas y alucinaciones detectados y resueltos}
+\subsection{Problemas y alucinaciones}
 
 Durante las Etapas 1 y 2 se registraron cuatro dificultades técnicas relevantes originadas por código, suposiciones o omisiones generadas por la IA, todas documentadas en commits y tests del repositorio:
 
@@ -713,7 +717,7 @@ La Tabla~\ref{tab:tests} resume el estado real verificado al ejecutar \code{./gr
 
 \textbf{Cobertura JaCoCo verificada:} el informe generado por JaCoCo 0.8.15 arroja una cobertura global del \textbf{94,0 \% de líneas} ($720/766$), \textbf{95,1 \% de instrucciones} ($3447/3623$), \textbf{89,2 \% de ramas} ($182/204$) y \textbf{100 \% de clases} ($50/50$). En el subconjunto exigido por la configuración de Gradle (\code{app.mappings} + \code{app.service}, mínimo bloqueante $70\%$), la cobertura alcanza el \textbf{95,3 \% de líneas} ($422/443$, con $96{,}4\%$ en \code{app.service} y $90{,}0\%$ en \code{app.mappings}).
 
-\subsection{Guía de despliegue y ejecución desde cero}
+\subsection{Guía de despliegue}
 
 \subsubsection*{Requisitos previos}
 \begin{itemize}[leftmargin=1.4em,itemsep=2pt]
@@ -775,12 +779,15 @@ Descargar \code{/descargas/acortador-pp6.zip} directamente desde la página prin
 % ==================== SECCIÓN 6 ====================
 \section{Conclusiones}
 
-El desarrollo del sistema \code{PP6-TPGrupo2} asistido por herramientas de Inteligencia Artificial permitió entregar un producto completo en producción que cumple los requisitos de ambas etapas con alta calidad verificada ($237$ tests automatizados, $94{,}0\%$ de cobertura global y $95{,}3\%$ en entidades y servicios). A partir de la experiencia concreta del equipo, se extraen las siguientes reflexiones críticas:
+El desarrollo del sistema \code{PP6-TPGrupo2} asistido por herramientas de Inteligencia Artificial permitió entregar un producto completo en producción que cumple los requisitos de ambas etapas con alta calidad verificada ($237$ tests automatizados, $94{,}0\%$ de cobertura global y $95{,}3\%$ en entidades y servicios). A continuación se resume la reflexión crítica del equipo sobre el uso de IA en el proceso de ingeniería.
 
-\begin{itemize}[leftmargin=1.4em,itemsep=4pt]
-  \item \textbf{Principales ventajas obtenidas:} la combinación de IA con un documento de contexto estricto (\code{contexto.md}) aceleró significativamente la implementación de infraestructura compleja (flujo OAuth2/OIDC, ingreso por QR estilo WhatsApp Web, rotación de sesión, pruebas de concurrencia y diseño OpenAPI) y facilitó responder a cambios profundos de requerimientos entre etapas (\emph{volantazos} como el paso de alias aleatorios a mínimos reutilizables o la incorporación de namespaces personales) sin reescrituras traumáticas, gracias al encapsulamiento de cada responsabilidad en su clase dueña.
-  \item \textbf{Limitaciones y riesgos observados:} sin restricciones explícitas, los modelos tienden a introducir sobre-ingeniería (como la arquitectura hexagonal de 46 archivos inicial frente al estilo directo requerido por la cátedra), asumen detalles sutiles de librerías estándar o frameworks (\code{java.net.URI} con puertos $> 65535$, especificidad CSS sobre \code{[hidden]}, filtros CORS/CSRF en Spring Security 7) y pueden producir suites de tests con falsa sensación de seguridad cuando dependen de relojes fijos (caso \code{secondsRemaining: 3599}) o pierden cobertura de invariantes durante un refactor (mutación \code{I2}).
-  \item \textbf{Mejoras para un próximo proyecto:} en una futura iteración el equipo incorporaría desde el primer día: (1) pruebas E2E automatizadas en navegador real (Playwright) integradas en \code{./gradlew check} para capturar tempranamente problemas de CSS, CSRF y sesiones entre web y extensión; (2) ejecución multiplataforma de pruebas de mutación integrada al build de Gradle (por ejemplo mediante PIT o tarea Gradle en Linux/Windows, evitando depender de scripts PowerShell locales); y (3) un pipeline único de documentación que sincronice automáticamente contratos, métricas y diagramas tras cada cambio en \code{main}, eliminando desfases documentales entre ramas.
-\end{itemize}
+\subsection*{Principales ventajas obtenidas}
+La combinación de IA con un documento de contexto estricto (\code{contexto.md}) aceleró significativamente la implementación de infraestructura compleja (flujo OAuth2/OIDC, ingreso por QR estilo WhatsApp Web, rotación de sesión, pruebas de concurrencia y diseño OpenAPI) y facilitó responder a cambios profundos de requerimientos entre etapas (\emph{volantazos} como el paso de alias aleatorios a mínimos reutilizables o la incorporación de namespaces personales) sin reescrituras traumáticas, gracias al encapsulamiento de cada responsabilidad en su clase dueña.
+
+\subsection*{Limitaciones encontradas}
+Sin restricciones explícitas, los modelos tienden a introducir sobre-ingeniería (como la arquitectura hexagonal de 46 archivos inicial frente al estilo directo requerido por la cátedra), asumen detalles sutiles de librerías estándar o frameworks (\code{java.net.URI} con puertos $> 65535$, especificidad CSS sobre \code{[hidden]}, filtros CORS/CSRF en Spring Security 7) y pueden producir suites de tests con falsa sensación de seguridad cuando dependen de relojes fijos (caso \code{secondsRemaining: 3599}) o pierden cobertura de invariantes durante un refactor (mutación \code{I2}).
+
+\subsection*{Aspectos del flujo de trabajo a modificar en un próximo proyecto}
+En una futura iteración el equipo incorporaría desde el primer día: (1) pruebas E2E automatizadas en navegador real (Playwright) integradas en \code{./gradlew check} para capturar tempranamente problemas de CSS, CSRF y sesiones entre web y extensión; (2) ejecución multiplataforma de pruebas de mutación integrada al build de Gradle (por ejemplo mediante PIT o tarea Gradle en Linux/Windows, evitando depender de scripts PowerShell locales); y (3) un pipeline único de documentación que sincronice automáticamente contratos, métricas y diagramas tras cada cambio en \code{main}, eliminando desfases documentales entre ramas.
 
 \end{document}
